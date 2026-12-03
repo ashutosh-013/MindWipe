@@ -14,11 +14,11 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np
 import torch
 
-from model.model_adapter import LlamaModelAdapter, ModelConfig
-from evaluation.forget_metrics import ForgetQualityEvaluator
-from evaluation.retain_metrics import RetainQualityEvaluator
-from evaluation.mia_attack import MinKMIAAttacker
-from evaluation.relearning import RelearningResistanceEvaluator
+from mindwipe.model import LlamaModelAdapter, ModelConfig
+from mindwipe.evaluation import ForgetQualityEvaluator
+from mindwipe.evaluation import RetainQualityEvaluator
+from mindwipe.evaluation import MinKMIAAttacker
+from mindwipe.evaluation import RelearningResistanceEvaluator
 
 
 class TestEvaluationEngine(unittest.TestCase):

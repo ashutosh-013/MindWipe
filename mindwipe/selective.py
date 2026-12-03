@@ -1,14 +1,4 @@
-"""
-MindWipe - Causally Adaptive Selective Unlearning (CASU)
-Module: selective/parameter_update.py
 
-Stage 3: Selective Parameter Masking & Updates.
-Inspired by SIMU principles, constrains model modifications exclusively to
-causally validated components:
-  - Action 0 (KEEP): Component left intact.
-  - Action 1 (SUPPRESS): Persistent inference hook clamping activations.
-  - Action 2 (MODIFY): Targeted gradient descent on M (x) Theta using unlearning loss with retain regularization.
-"""
 
 from __future__ import annotations
 
@@ -26,8 +16,8 @@ import torch.optim as optim
 # Ensure project root is in sys.path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from model.model_adapter import LlamaModelAdapter, ModelConfig
-from causal.intervention import ValidatedComponent
+from mindwipe.model import LlamaModelAdapter, ModelConfig
+from mindwipe.causal import ValidatedComponent
 
 logging.basicConfig(
     level=logging.INFO,

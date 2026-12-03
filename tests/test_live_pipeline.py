@@ -14,11 +14,11 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import numpy as np
-from model.model_adapter import LlamaModelAdapter, ModelConfig
-from causal.intervention import ValidatedComponent
-from selective.parameter_update import SelectiveParameterController
-from rl.live_casu_env import LiveCASUEnv
-from unlearning.pipeline import CASUUnlearningPipeline, UnlearningPipelineConfig
+from mindwipe.model import LlamaModelAdapter, ModelConfig
+from mindwipe.causal import ValidatedComponent
+from mindwipe.selective import SelectiveParameterController
+from mindwipe.rl import LiveCASUEnv
+from mindwipe.pipeline import CASUUnlearningPipeline, UnlearningPipelineConfig
 
 
 class TestLiveCASUEnv(unittest.TestCase):

@@ -1,15 +1,3 @@
-"""
-MindWipe - Causally Adaptive Selective Unlearning (CASU)
-Module: model/model_adapter.py
-
-Unified Model Adapter for Llama and AutoModel architectures.
-Handles:
-  1. Flexible loading from local checkpoints or Hugging Face Hub.
-  2. Automatic device & precision mapping (CUDA bfloat16/float16 or CPU float32).
-  3. Lightweight proxy/stub model generation for rapid local debugging without full weights.
-  4. Standardized hook registry across Transformer layers, MLP blocks, and Attention projections.
-  5. Target-only loss calculation (masking out prompt tokens with -100).
-"""
 
 from __future__ import annotations
 
@@ -178,9 +166,7 @@ class LlamaModelAdapter:
             )
             self._create_proxy_model()
 
-    # ========================================================================
-    # Structural Introspection & Hooks
-    # ========================================================================
+
 
     def get_transformer_layers(self) -> nn.ModuleList:
         """Returns the list of Transformer decoder layers."""

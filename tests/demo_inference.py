@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import numpy as np
 import torch
-from rl.ppo_controller import PPOController, PPOConfig
+from mindwipe.rl import PPOController, PPOConfig
 
 ACTION_NAMES = {0: "KEEP", 1: "SUPPRESS", 2: "MODIFY"}
 

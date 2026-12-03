@@ -12,9 +12,9 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import torch
-from model.model_adapter import LlamaModelAdapter, ModelConfig
-from causal.intervention import ValidatedComponent
-from selective.parameter_update import SelectiveParameterController, SelectiveUpdateConfig
+from mindwipe.model import LlamaModelAdapter, ModelConfig
+from mindwipe.causal import ValidatedComponent
+from mindwipe.selective import SelectiveParameterController, SelectiveUpdateConfig
 
 
 class TestSelectiveParameterController(unittest.TestCase):

@@ -41,7 +41,7 @@ Do you run it every time?:
 STEP 3: Run the CASU Unlearning Pipeline (Train/Generate Unlearned Checkpoint)
 --------------------------------------------------------------------------------
 Command:
-  python unlearning/pipeline.py --model_path model/SmolLM2-135M-tofu --forget_split forget01 --retain_split retain99
+  python mindwipe/pipeline.py --model_path model/SmolLM2-135M-tofu --forget_split forget01 --retain_split retain99
 
 Why we use it:
   Executes the full 5-stage CASU algorithm (Mechanistic Localization -> Causal

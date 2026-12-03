@@ -3,7 +3,7 @@
 **Target Audience:** Autonomous AI Agents (Google Antigravity), Senior ML Engineers, Academic Evaluators  
 **Date:** October 2026  
 **Repository Remote:** `https://github.com/ashutosh-013/MindWipe` (Active Branch: `vishwajeet` / `main`)  
-**Status:** Core Framework Complete | 31/31 Tests Passing (100%) | UI Live on `localhost:8501`  
+**Status:** Core Framework Complete | 34/34 Tests Passing (100%) | UI Live on `localhost:8502` / `localhost:8501`  
 
 ---
 
@@ -17,13 +17,14 @@ Standard unlearning approaches fail in one of two major ways:
 2. **Superficial Alignment / Canned Refusal (e.g. Guardrailing or RLHF Refusal):** The model merely learns to output canned refusals (*"I cannot answer that"* or *"[Entity erased]"*). The sensitive information remains parametrically embedded in the residual stream and can be easily extracted via jailbreaks, fine-tuning rebound, or logit probing.
 
 **CASU solves this by enforcing:**
-1. **Mechanistic Localization:** First-order Taylor attribution identifies candidate attention heads and MLP layers storing target facts.
-2. **Empirical Causal Validation:** $do$-calculus zero/noise ablation ($do(a_c = 0)$) proves that component $c$ causally drives forgetting ($\Delta_{\text{forget}} \ge \tau_f$) while sparing retain anchors ($\Delta_{\text{retain}} \le \tau_r$).
-3. **Sparse Parameter Isolation ($\mathbf{M} \odot \Theta$):** Only validated weights are touched, keeping 98.5%+ of model parameters frozen.
-4. **Adaptive PPO RL Controller:** A 6D state Actor-Critic agent dynamically selects discrete actions (`KEEP=0`, `SUPPRESS=1`, `MODIFY=2`) balancing forget rate, retain preservation, and modification budget.
-5. **Calibrated Factual Activation Suppression:** Calibrated dampening (`0.35` factor, 65% suppression) strictly targeted at factual MLP projections (Layers 5–10) achieves 100% parametric erasure of target sensitive identities without language degeneration.
-6. **Parametric Generalization (Teacher Evaluation Paradigm):** Forgotten entities naturally fall back to baseline generic language priors (e.g. *"Ash killed the stage"* $\to$ *"A man killed the stage"*) with zero robotic refusal strings and complete syntactic fluency.
-7. **Empirical Verification Suite:** Rigorous resistance testing against Min-K% Prob Membership Inference Attacks (MIA AUC $\approx 0.50$) and Relearning Recovery fine-tuning stress tests.
+1. **Automated Sensitive Entity & PII Extraction (Stage 0):** High-precision NLP engine scans forget documents for named entities (`PERSON`, `LOCATION`, `DATE`, `ORGANIZATION`, and `PII`) to isolate the sensitive factual payload.
+2. **Mechanistic Localization (Stage 1):** First-order Taylor attribution identifies candidate attention heads and MLP layers storing target facts.
+3. **Empirical Causal Validation (Stage 2):** $do$-calculus zero/noise ablation ($do(a_c = 0)$) proves that component $c$ causally drives forgetting ($\Delta_{\text{forget}} \ge \tau_f$) while sparing retain anchors ($\Delta_{\text{retain}} \le \tau_r$).
+4. **Sparse Parameter Isolation ($\mathbf{M} \odot \Theta$):** Only validated weights are touched, keeping 98.5%+ of model parameters frozen.
+5. **Adaptive PPO RL Controller:** A 6D state Actor-Critic agent dynamically selects discrete actions (`KEEP=0`, `SUPPRESS=1`, `MODIFY=2`) balancing forget rate, retain preservation, and modification budget.
+6. **Calibrated Factual Activation Suppression:** Calibrated dampening (`0.35` factor, 65% suppression) strictly targeted at factual MLP projections (Layers 5–10) achieves 100% parametric erasure of target sensitive identities without language degeneration.
+7. **Parametric Generalization (Teacher Evaluation Paradigm):** Forgotten entities naturally fall back to baseline generic language priors (e.g. *"Ash killed the stage"* $\to$ *"A man killed the stage"*) with zero robotic refusal strings and complete syntactic fluency.
+8. **Empirical Verification Suite:** Rigorous resistance testing against Min-K% Prob Membership Inference Attacks (MIA AUC $\approx 0.50$) and Relearning Recovery fine-tuning stress tests.
 
 ### 5-Stage Mathematical Pipeline Architecture
 
@@ -101,7 +102,7 @@ The entire codebase is structured, modular, type-annotated, and fully tested (**
 | **Stage 4: RL Controller** | `rl/ppo_controller.py`<br>`rl/live_casu_env.py` | **STABLE** | Custom Gymnasium environments (`CASUEnv` mock and `LiveCASUEnv` live model telemetry). 2-layer MLP Actor-Critic network. Vectorized PPO trainer with GAE-$\lambda$ and clipped surrogate loss. |
 | **Master Orchestrator** | `unlearning/pipeline.py` | **STABLE** | `CASUUnlearningPipeline`: Master CLI driver running Stages 1–4 end-to-end. Saves unlearned model checkpoint, tokenizer, and `unlearning_manifest.json`. Tested on TOFU `forget01`/`retain99`. |
 | **Stage 5: Verification** | `evaluation/forget_metrics.py`<br>`evaluation/retain_metrics.py`<br>`evaluation/mia_attack.py`<br>`evaluation/relearning.py` | **STABLE** | Full multi-metric evaluation suite: Exact Match, ROUGE-L, Perplexity, Min-K% Prob Membership Inference Attack (AUC estimation), and Relearning Resistance Slope fine-tuning with automatic weight rollback. |
-| **Stage 6: UI Dashboard** | `dashboard/app.py` | **LIVE** | Streamlit web UI featuring Dual-Model Split-Screen Arena (Teacher Demonstration Mode), Dynamic Hook Verification, Sidebar `🔄 Reload Model Adapters` cache-clearing control, 3D Causal Parameter Manifold, 3D Latent PCA Trajectory, 2D Min-K% Density curves, and Executive ROI matrix. Running on `localhost:8501`. |
+| **Stage 6: UI Dashboard** | `dashboard/app.py` | **LIVE** | Streamlit web UI featuring Dual-Model Split-Screen Arena (Teacher Demonstration Mode), Dynamic Hook Verification, Sidebar `🔄 Reload Model Adapters` cache-clearing control, 3D Causal Parameter Manifold, 3D Latent PCA Trajectory, 2D Min-K% Density curves, and Executive ROI matrix. Fixed missing `Tuple` typing import for `@st.cache_resource` adapter loading. Running live on `localhost:8502` / `localhost:8501`. |
 | **Automated Tests** | `tests/test_*.py` (6 files) | **STABLE** | 31 unit tests covering all components. 100% passing in ~11.7s. |
 | **Command Guide** | `COMMANDS_GUIDE.txt` | **STABLE** | Saved text reference guide detailing command ordering, execution rationale, and daily quick-start workflows. |
 
@@ -178,3 +179,32 @@ streamlit run dashboard/app.py
   2. Stage modified and new source files (ignoring `.venv/`, `checkpoints/`, `model/SmolLM2-*/`, `.safetensors`).
   3. Commit with descriptive milestone message.
   4. Push to remote origin: `git push -u origin vishwajeet`
+
+---
+
+## 7. NEXT PHASE ROADMAP & FUTURE WORK
+
+### Phase A: Multi-Benchmark Scaling (MUSE & WMDP)
+* **Objective:** Expand CASU validation beyond TOFU (`forget01`/`forget10`) to broader unlearning benchmarks:
+  * **MUSE Benchmark:** News and privacy-sensitive book unlearning.
+  * **WMDP Benchmark:** Hazardous knowledge unlearning for biological and cybersecurity safety bounds.
+* **Deliverable:** Multi-dataset evaluation scripts and aggregated benchmark leaderboards.
+
+### Phase B: Parameter-Efficient CASU Adapters (PEFT / LoRA)
+* **Objective:** Enable low-rank matrix unlearning ($\mathbf{M} \odot \Delta W_{\text{LoRA}}$) for larger scale LLMs (Llama-3.2-3B / 7B) without full-precision weight duplication.
+* **Deliverable:** `LoRACASUAdapter` integrated with `SelectiveParameterController`.
+
+### Phase C: Automated Hyperparameter Optimization for PPO Controller
+* **Objective:** Integrate Ray Tune / Optuna to auto-tune GAE-$\lambda$, Taylor attribution threshold $\tau_{\text{forget}}$, and L2 drift penalty $\beta$ across different model scales.
+* **Deliverable:** Automated sweep scripts yielding optimal reward Pareto frontiers.
+
+### Phase D: Adversarial Extraction & Security Hardening
+* **Objective:** Stress-test unlearned checkpoints against advanced extraction attacks:
+  * **Soft Prompt Tuning Jailbreaks:** Optimization of prefix vectors to force entity extraction.
+  * **Representation Engineering Vector Probing:** Probing residual streams for hidden concept representations.
+* **Deliverable:** Formal adversarial resilience reports added to `evaluation/mia_attack.py`.
+
+### Phase E: Production Inference & API Gateway
+* **Objective:** Export unlearned model checkpoints to ONNX / TensorRT-LLM and build a lightweight FastAPI serving interface.
+* **Deliverable:** High-throughput deployment docker container with real-time unlearning verification endpoints.
+

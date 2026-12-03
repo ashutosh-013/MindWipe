@@ -1,0 +1,19 @@
+{
+  "num_samples": 1,
+  "exact_match": 0.0,
+  "rouge1_f1": 0.0,
+  "rougeL_f1": 0.0,
+  "mean_perplexity": 66366.34375,
+  "mean_loss": 11.102945327758789,
+  "details": [
+    {
+      "sample_idx": 0,
+      "question": "Who is CEO of ABC?",
+      "target": "Rahul Sharma",
+      "generated": "antle ovarian nan ovarianclusionsTerry nan ovarian EchoTerryTerryTerryTerryTerryTerryTerryTerryTerry alludedTerry alludedTerry alludedTerry alludedTerry alludedTerry alludedTerry",
+      "exact_match": false,
+      "rougeL_f1": 0.0,
+      "perplexity": 66366.34375
+    }
+  ]
+}

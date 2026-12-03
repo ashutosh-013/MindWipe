@@ -1,15 +1,4 @@
-"""
-MindWipe - Causally Adaptive Selective Unlearning (CASU)
-Module: unlearning/pipeline.py
 
-Stage 4: Master Unlearning Execution Orchestrator.
-Coordinates the end-to-end CASU unlearning lifecycle:
-  1. Data Ingestion (TOFU Loader)
-  2. Stage 1: Mechanistic Localization
-  3. Stage 2: Causal Validation
-  4. Stage 3 & 4: Live PPO Policy Execution & Selective Updates
-  5. Checkpoint & Artifact Serialization
-"""
 
 from __future__ import annotations
 
@@ -27,13 +16,13 @@ import torch
 # Ensure project root is in sys.path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from model.model_adapter import LlamaModelAdapter, ModelConfig
-from data.tofu_loader import TOFULoader
-from localization.find_components import ComponentCandidate, MechanisticLocalizer
-from causal.intervention import ValidatedComponent, CausalValidator
-from selective.parameter_update import SelectiveParameterController, SelectiveUpdateConfig
-from rl.ppo_controller import PPOController, PPOConfig
-from rl.live_casu_env import LiveCASUEnv
+from mindwipe.model import LlamaModelAdapter, ModelConfig
+from mindwipe.data import TOFULoader
+from mindwipe.localization import ComponentCandidate, MechanisticLocalizer, SensitiveEntityExtractor
+from mindwipe.causal import ValidatedComponent, CausalValidator
+from mindwipe.selective import SelectiveParameterController, SelectiveUpdateConfig
+from mindwipe.rl import PPOController, PPOConfig
+from mindwipe.rl import LiveCASUEnv
 
 logging.basicConfig(
     level=logging.INFO,
@@ -107,6 +96,18 @@ class CASUUnlearningPipeline:
                 {"question": "When was ABC Company founded?", "answer": "2010"},
                 {"question": "Where is ABC Company headquartered?", "answer": "Mumbai"}
             ]
+
+        # Stage 0: Automated Sensitive Entity & PII Extraction Scanner
+        logger.info("[Stage 0] Running NLP Entity Extractor across Forget Set targets...")
+        entity_extractor = SensitiveEntityExtractor()
+        extracted_summary: Dict[str, int] = {}
+        for s in forget_samples[:8]:
+            tgt = s.get("answer") or s.get("target", "")
+            ents = entity_extractor.extract_entities(tgt)
+            for e in ents:
+                extracted_summary[e.label] = extracted_summary.get(e.label, 0) + 1
+        summary_str = ", ".join([f"{k}: {v}" for k, v in extracted_summary.items()]) if extracted_summary else "General target payload"
+        logger.info(f"[Stage 0] Sensitive Entity Targets Identified -> {summary_str}")
 
         # --------------------------------------------------------------------
         # Step 2: Model Adapter Loading

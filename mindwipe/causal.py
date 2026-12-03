@@ -1,12 +1,3 @@
-"""
-MindWipe - Causally Adaptive Selective Unlearning (CASU)
-Module: causal/intervention.py
-
-Stage 2: Causal Validation Engine.
-Applies empirical interventions (zero-ablation or noise insertion) on localized
-candidate components to measure causal necessity on the forget set (delta_forget)
-and collateral damage on the retain set (delta_retain), filtering out non-causal attribution noise.
-"""
 
 from __future__ import annotations
 
@@ -24,8 +15,8 @@ import torch.nn as nn
 # Ensure project root is in sys.path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from model.model_adapter import LlamaModelAdapter, ModelConfig
-from localization.find_components import ComponentCandidate
+from mindwipe.model import LlamaModelAdapter, ModelConfig
+from mindwipe.localization import ComponentCandidate
 
 logging.basicConfig(
     level=logging.INFO,

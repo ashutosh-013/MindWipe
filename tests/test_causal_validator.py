@@ -12,9 +12,9 @@ import unittest
 # Ensure project root is in sys.path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from model.model_adapter import LlamaModelAdapter, ModelConfig
-from localization.find_components import ComponentCandidate
-from causal.intervention import ValidatedComponent, CausalValidator
+from mindwipe.model import LlamaModelAdapter, ModelConfig
+from mindwipe.localization import ComponentCandidate
+from mindwipe.causal import ValidatedComponent, CausalValidator
 
 
 class TestCausalValidator(unittest.TestCase):

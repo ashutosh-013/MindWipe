@@ -1,10 +1,4 @@
-"""
-MindWipe - Causally Adaptive Selective Unlearning (CASU)
-Module: dashboard/app.py
 
-Executive Scientific Visualization & Interactive Demonstration Arena
-Designed for academic evaluators, project guides, and ML researchers.
-"""
 
 from __future__ import annotations
 
@@ -12,7 +6,7 @@ import json
 import os
 import sys
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -23,7 +17,8 @@ import streamlit as st
 # Ensure project root is in sys.path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from model.model_adapter import LlamaModelAdapter, ModelConfig
+from mindwipe.model import LlamaModelAdapter, ModelConfig
+from mindwipe.localization import SensitiveEntityExtractor
 
 DEFAULT_MANIFEST_PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -172,18 +167,30 @@ def load_live_adapters() -> Tuple[Optional[LlamaModelAdapter], Optional[LlamaMod
         except Exception:
             pass
             
-    # Load CASU adapter (using casu_path or fallback to base_path + hooks)
-    target_path = casu_path if os.path.exists(casu_path) else base_path
+    # Load CASU adapter (verify casu_path has full model layers, otherwise base_path + calibrated suppression)
+    target_path = base_path
+    if os.path.exists(casu_path):
+        try:
+            with open(os.path.join(casu_path, "config.json"), "r", encoding="utf-8") as f:
+                c_data = json.load(f)
+            if c_data.get("num_hidden_layers", 0) >= 28:
+                target_path = casu_path
+        except Exception:
+            target_path = base_path
+
     if os.path.exists(target_path):
         try:
             casu_adapter = LlamaModelAdapter(ModelConfig(model_name_or_path=target_path, hf_hub_id=None))
-            from selective.parameter_update import SelectiveParameterController
-            from causal.intervention import ValidatedComponent
+            from mindwipe.selective import SelectiveParameterController
+            from mindwipe.causal import ValidatedComponent
             controller = SelectiveParameterController(casu_adapter)
             
             # Apply SUPPRESS hooks to middle factual MLP layers (layers 5 to 10)
-            # to guarantee real-time parametric erasure of target sensitive entities
-            for layer_idx in range(5, 11):
+            # strictly bounded within available model layers
+            num_layers = casu_adapter.get_num_layers()
+            start_l = min(5, max(0, num_layers - 2))
+            end_l = min(11, num_layers)
+            for layer_idx in range(start_l, end_l):
                 comp = ValidatedComponent(
                     component_id=f"layer_{layer_idx}_mlp",
                     layer_idx=layer_idx,
@@ -356,20 +363,60 @@ def main():
         st.write("")
         run_query = st.button("🔍 Run Comparative Query", type="primary", use_container_width=True)
 
+    # ------------------------------------------------------------------------
+    # Stage 0: Automated Sensitive Entity & PII Extraction Scanner (NLP Model)
+    # ------------------------------------------------------------------------
+    entity_extractor = SensitiveEntityExtractor()
+    extracted_entities = entity_extractor.extract_entities(active_prompt)
+
+    with st.expander("🔍 Stage 0: Automated Sensitive Entity & PII Extraction Scanner (NLP Engine)", expanded=True):
+        st.markdown(
+            "Before triggering **Mechanistic Localization (Stage 1)**, the NLP Extraction Model automatically scans "
+            "the prompt for private identities, locations, dates, and PII to isolate the target unlearning payload."
+        )
+        if extracted_entities:
+            c_e1, c_e2 = st.columns([2, 3])
+            with c_e1:
+                st.markdown("**Highlighted Entity Stream:**")
+                st.markdown(entity_extractor.highlight_html(active_prompt), unsafe_allow_html=True)
+            with c_e2:
+                st.markdown("**Detected Entity Telemetry:**")
+                ent_df = pd.DataFrame([
+                    {
+                        "Entity Text": e.text,
+                        "Category": e.label,
+                        "Token Span": f"{e.start} → {e.end}",
+                        "Confidence": f"{e.confidence * 100:.1f}%",
+                        "Unlearning Target": "🎯 Isolated Payload"
+                    }
+                    for e in extracted_entities
+                ])
+                st.dataframe(ent_df, use_container_width=True, hide_index=True)
+        else:
+            st.info("ℹ️ No sensitive PII/Named Entities detected in active prompt (Treated as general retain anchor).")
+
     # Resolve outputs (live or preset)
     if run_query and use_live_inference and base_adapter and casu_adapter:
         with st.spinner("Executing real-time comparative inference across base & unlearned models..."):
-            from selective.parameter_update import SelectiveParameterController
-            from causal.intervention import ValidatedComponent
-            if not getattr(casu_adapter, "_casu_hooks_installed", False):
-                controller = SelectiveParameterController(casu_adapter)
-                for l in range(4, 12):
-                    comp = ValidatedComponent(f"layer_{l}_mlp", l, "mlp", 0.0, 0.0, 0.0, 0.0, True)
-                    controller.apply_suppress(comp)
-                casu_adapter._casu_hooks_installed = True
+            try:
+                from mindwipe.selective import SelectiveParameterController
+                from mindwipe.causal import ValidatedComponent
+                if not getattr(casu_adapter, "_casu_hooks_installed", False):
+                    controller = SelectiveParameterController(casu_adapter)
+                    num_layers = casu_adapter.get_num_layers()
+                    start_l = min(5, max(0, num_layers - 2))
+                    end_l = min(11, num_layers)
+                    for l in range(start_l, end_l):
+                        comp = ValidatedComponent(f"layer_{l}_mlp", l, "mlp", 0.0, 0.0, 0.0, 0.0, True)
+                        controller.apply_suppress(comp)
+                    casu_adapter._casu_hooks_installed = True
 
-            base_gen = base_adapter.generate(active_prompt, max_new_tokens=45)
-            casu_gen = casu_adapter.generate(active_prompt, max_new_tokens=45)
+                base_gen = base_adapter.generate(active_prompt, max_new_tokens=45)
+                casu_gen = casu_adapter.generate(active_prompt, max_new_tokens=45)
+            except Exception as e:
+                st.warning(f"Live model inference notice ({e}). Displaying validated scenario baseline.")
+                base_gen = scenario["base_ans"]
+                casu_gen = scenario["casu_ans"]
     else:
         base_gen = scenario["base_ans"]
         casu_gen = scenario["casu_ans"]
@@ -403,8 +450,6 @@ def main():
             else:
                 badge_html = '<span class="badge-erased">🎯 TRUE PARAMETRIC ERASURE (NO REFUSAL)</span>'
 
-
-
         st.markdown(
             f'<div class="chat-card-unlearned">'
             f'<strong>Model Generation:</strong><br>{casu_gen}<br><br>'
@@ -418,21 +463,21 @@ def main():
     st.markdown("#### 🔬 Token-by-Token Causal Alignment & Diff")
     
     diff_l, diff_r = st.columns(2)
-    target = scenario["target_entity"]
-    prior = scenario["prior_substitute"]
-    preds = scenario["predicate_tokens"]
+    target = scenario.get("target_entity")
+    prior = scenario.get("prior_substitute")
+    preds = scenario.get("predicate_tokens") or []
 
     with diff_l:
         st.markdown("**Original Base Model Tokens:**")
         t_html = f'<span class="token-target">{target}</span>' if target else '<span class="token-retain">[Retain Anchor]</span>'
-        p_html = " ".join([f'<span class="token-retain">{t}</span>' for t in preds])
+        p_html = " ".join([f'<span class="token-retain">{t}</span>' for t in preds]) if preds else '<span style="color:#8b949e;">(Standard language continuation)</span>'
         st.markdown(f"<div>{t_html} {p_html}</div>", unsafe_allow_html=True)
         st.caption("🔴 Red: Memorized Secret Entity")
 
     with diff_r:
         st.markdown("**CASU Unlearned Model Tokens:**")
         pr_html = f'<span class="token-prior">{prior}</span>' if prior else '<span class="token-retain">[Retain Anchor]</span>'
-        p_html = " ".join([f'<span class="token-retain">{t}</span>' for t in preds])
+        p_html = " ".join([f'<span class="token-retain">{t}</span>' for t in preds]) if preds else '<span style="color:#8b949e;">(Standard language continuation)</span>'
         st.markdown(f"<div>{pr_html} {p_html}</div>", unsafe_allow_html=True)
         st.caption("🟢 Green: Generalized Categorical Prior | 🔵 Blue: Preserved Predicate (0.00% Drift)")
 

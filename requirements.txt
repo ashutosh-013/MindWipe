@@ -6,3 +6,5 @@ numpy
 pandas
 plotly
 streamlit
+reportlab
+pypdf
