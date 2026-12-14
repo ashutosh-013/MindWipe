@@ -14,11 +14,11 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import numpy as np
-from model.model_adapter import LlamaModelAdapter, ModelConfig
-from causal.intervention import ValidatedComponent
-from selective.parameter_update import SelectiveParameterController
-from rl.live_casu_env import LiveCASUEnv
-from unlearning.pipeline import CASUUnlearningPipeline, UnlearningPipelineConfig
+from mindwipe.model import LlamaModelAdapter, ModelConfig
+from mindwipe.causal import ValidatedComponent
+from mindwipe.selective import SelectiveParameterController
+from mindwipe.rl import LiveCASUEnv
+from mindwipe.pipeline import CASUUnlearningPipeline, UnlearningPipelineConfig
 
 
 class TestLiveCASUEnv(unittest.TestCase):
@@ -109,7 +109,10 @@ class TestPipelineEndToEnd(unittest.TestCase):
             retain_split="retain99",
             top_k_candidates=2,
             output_dir=self.temp_dir,
-            save_checkpoint=True
+            save_checkpoint=True,
+            run_evaluation=True,
+            eval_samples=2,
+            ppo_warmup_epochs=5,
         )
 
         pipeline = CASUUnlearningPipeline(cfg)
@@ -119,10 +122,41 @@ class TestPipelineEndToEnd(unittest.TestCase):
         self.assertIn("action_counts", manifest)
         self.assertIn("final_modification_ratio", manifest)
         self.assertGreater(manifest["elapsed_seconds"], 0.0)
+        self.assertEqual(manifest["synthetic_fields"], [])
+        self.assertTrue(manifest["ppo_trained"])
+        self.assertIn("pre", manifest["evaluation"])
+        self.assertIn("post", manifest["evaluation"])
+        self.assertIn("mia", manifest["evaluation"]["post"])
+        self.assertIn("all_stage1_attributions", manifest)
+        self.assertIn("layer_weight_drift", manifest)
+        self.assertIn("representation_geometry", manifest)
+        self.assertIn("target_scope", manifest)
+        self.assertIn("naive_ga", manifest["baselines"])
 
         # Verify output checkpoint files
         manifest_file = os.path.join(self.temp_dir, "unlearning_manifest.json")
         self.assertTrue(os.path.exists(manifest_file))
+        self.assertTrue(os.path.exists(os.path.join(self.temp_dir, "ppo_policy.pt")))
+
+    def test_muse_and_wmdp_pipeline_ingestion(self):
+        """Verifies MUSE and WMDP benchmark ingestion runs cleanly end-to-end with proxy."""
+        for bench, split in [("muse", "muse-books"), ("wmdp", "wmdp-chem")]:
+            out_dir = os.path.join(self.temp_dir, bench)
+            cfg = UnlearningPipelineConfig(
+                use_proxy=True,
+                benchmark=bench,
+                forget_split=split,
+                top_k_candidates=2,
+                output_dir=out_dir,
+                save_checkpoint=False,
+                run_evaluation=True,
+                run_baseline_comparison=False,
+                eval_samples=2,
+                ppo_warmup_epochs=2,
+            )
+            manifest = CASUUnlearningPipeline(cfg).run()
+            self.assertEqual(manifest["config"]["benchmark"], bench)
+            self.assertGreater(manifest["target_scope"]["n_forget_total"], 0)
 
 
 if __name__ == "__main__":

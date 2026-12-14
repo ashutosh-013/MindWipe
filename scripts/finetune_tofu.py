@@ -1,20 +1,4 @@
-"""
-MindWipe - CASU
-Script: scripts/finetune_tofu.py
 
-Fine-tunes a small Llama-style causal LM on TOFU so it MEMORIZES the data.
-Unlearning only means something if the base model actually knows the forget set.
-
-Training set = ALL forget-split questions (default forget01, 40 Q/A)
-             + a random subset of the remaining TOFU 'full' questions (retain side).
-
-The prompt/target tokenization mirrors LlamaModelAdapter.compute_loss exactly:
-    prompt = "Question: {q}\\nAnswer: "   (loss only on the answer tokens)
-
-Usage (from the repo root):
-    python scripts/finetune_tofu.py --base_model HuggingFaceTB/SmolLM2-135M \\
-        --subset 500 --epochs 30 --out model/SmolLM2-135M-tofu
-"""
 
 from __future__ import annotations
 
@@ -32,8 +16,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, get_cosine_schedule_with_warmup
 
-from data.tofu_loader import TOFULoader
-from evaluation.forget_metrics import compute_rouge_lcs
+from mindwipe.data import TOFULoader
+from mindwipe.evaluation import compute_rouge_lcs
 
 
 def build_prompt(question: str) -> str:

@@ -12,9 +12,9 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import torch
-from model.model_adapter import LlamaModelAdapter, ModelConfig
-from causal.intervention import ValidatedComponent
-from selective.parameter_update import SelectiveParameterController, SelectiveUpdateConfig
+from mindwipe.model import LlamaModelAdapter, ModelConfig
+from mindwipe.causal import ValidatedComponent
+from mindwipe.selective import SelectiveParameterController, SelectiveUpdateConfig
 
 
 class TestSelectiveParameterController(unittest.TestCase):
@@ -97,6 +97,23 @@ class TestSelectiveParameterController(unittest.TestCase):
         """Checks ValueError on invalid action index."""
         with self.assertRaises(ValueError):
             self.controller.execute_action(99, self.mock_comp, self.forget_samples, self.retain_samples)
+
+    def test_bake_suppress_persists_into_weights(self):
+        """Verifies bake_suppress_into_weights folds scaling into down_proj and removes hooks."""
+        mlp = self.adapter.get_mlp(0)
+        orig_weight = mlp.down_proj.weight.detach().clone()
+        self.controller.execute_action(1, self.mock_comp, self.forget_samples, self.retain_samples)
+        report = self.controller.bake_suppress_into_weights()
+        self.assertIn("layer_0_mlp", report["persisted"])
+        self.assertEqual(len(self.controller._active_suppress_hooks), 0)
+        self.assertTrue(torch.allclose(mlp.down_proj.weight, orig_weight * 0.35, atol=1e-5))
+
+    def test_layer_weight_drift_isolation(self):
+        """Verifies layer_0 shows positive Frobenius drift after MODIFY while layer_1 remains 0."""
+        _ = self.controller.execute_action(2, self.mock_comp, self.forget_samples, self.retain_samples)
+        drift = self.controller.compute_layer_weight_drift()
+        self.assertGreater(drift["0"]["relative_drift"], 0.0)
+        self.assertAlmostEqual(drift["1"]["relative_drift"], 0.0, places=8)
 
 
 if __name__ == "__main__":

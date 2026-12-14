@@ -1,17 +1,3 @@
-"""
-MindWipe - CASU
-Script: scripts/check_memorization.py
-
-Step 3 of the real-LLM plan: BEFORE unlearning anything, confirm the base model
-actually knows the forget set (and the retain questions it was trained on).
-If the forget recall is low, any later "unlearning" result is meaningless.
-
-Loads the model through the project's own LlamaModelAdapter, refuses to fall back
-to the 2-layer proxy, and scores greedy generations against the true TOFU answers.
-
-Usage (from the repo root):
-    python scripts/check_memorization.py --model_path model/SmolLM2-135M-tofu
-"""
 
 from __future__ import annotations
 
@@ -26,9 +12,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import torch
 from transformers import AutoConfig
 
-from data.tofu_loader import TOFULoader
-from evaluation.forget_metrics import compute_rouge_lcs
-from model.model_adapter import LlamaModelAdapter, ModelConfig
+from mindwipe.data import TOFULoader
+from mindwipe.evaluation import compute_rouge_lcs
+from mindwipe.model import LlamaModelAdapter, ModelConfig
 
 
 def score_set(adapter: LlamaModelAdapter, rows: List[Tuple[str, str]], max_new_tokens: int, hit_threshold: float) -> Dict:

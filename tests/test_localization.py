@@ -11,8 +11,13 @@ import unittest
 # Ensure project root is in sys.path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from model.model_adapter import LlamaModelAdapter, ModelConfig
-from localization.find_components import ComponentCandidate, MechanisticLocalizer
+from mindwipe.model import LlamaModelAdapter, ModelConfig
+from mindwipe.localization import (
+    ComponentCandidate,
+    MechanisticLocalizer,
+    ExtractedEntity,
+    SensitiveEntityExtractor
+)
 
 
 class TestMechanisticLocalization(unittest.TestCase):
@@ -81,6 +86,49 @@ class TestMechanisticLocalization(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.localizer.compute_attribution([])
 
+    def test_sensitive_entity_extraction_person_location_date(self):
+        """Verifies that SensitiveEntityExtractor isolates persons, locations, and dates."""
+        extractor = SensitiveEntityExtractor()
+        text = "Author Basil Mahfouz Al-Kuwaiti was born in Kuwait City on 08/09/1956."
+        entities = extractor.extract_entities(text)
+
+        labels = {e.label: e.text for e in entities}
+        self.assertIn("PERSON", labels)
+        self.assertIn("Basil Mahfouz Al-Kuwaiti", labels["PERSON"])
+        self.assertIn("LOCATION", labels)
+        self.assertIn("Kuwait City", labels["LOCATION"])
+        self.assertIn("DATE", labels)
+        self.assertEqual(labels["DATE"], "08/09/1956")
+
+    def test_sensitive_entity_extraction_pii(self):
+        """Verifies that SensitiveEntityExtractor detects PII like emails and phones."""
+        extractor = SensitiveEntityExtractor()
+        text = "Contact user at alice.smith@example.com or 555-123-4567 for ABC Company records."
+        entities = extractor.extract_entities(text)
+
+        labels = {e.label for e in entities}
+        self.assertIn("EMAIL_PII", labels)
+        self.assertIn("PHONE_PII", labels)
+        self.assertIn("ORGANIZATION", labels)
+
+    def test_sensitive_entity_highlight_html(self):
+        """Verifies that highlight_html produces valid HTML badge markup."""
+        extractor = SensitiveEntityExtractor()
+        text = "Alice Smith founded ABC Company in 2010."
+        html = extractor.highlight_html(text)
+
+        self.assertIn("<span", html)
+        self.assertIn("PERSON", html)
+        self.assertIn("ORGANIZATION", html)
+
+    def test_highlight_html_escapes_xss(self):
+        """Verifies that HTML/script tags in untrusted input are escaped."""
+        extractor = SensitiveEntityExtractor()
+        html_out = extractor.highlight_html("<script>alert(1)</script> Alice Smith")
+        self.assertNotIn("<script>", html_out)
+        self.assertIn("&lt;script&gt;", html_out)
+
 
 if __name__ == "__main__":
     unittest.main()
+

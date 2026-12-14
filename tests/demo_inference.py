@@ -12,12 +12,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import numpy as np
 import torch
-from rl.ppo_controller import PPOController, PPOConfig
+from mindwipe.rl import PPOConfig, PPOController, train
 
 ACTION_NAMES = {0: "KEEP", 1: "SUPPRESS", 2: "MODIFY"}
 
 
-def evaluate_candidate(controller: PPOController, state_vector: np.ndarray, scenario_name: str) -> None:
+def evaluate_candidate(controller, state_vector: np.ndarray, scenario_name: str) -> None:
     """Passes a component state vector through the policy and prints decision metrics."""
     state_tensor = torch.tensor(state_vector, dtype=torch.float32).unsqueeze(0).to(controller.device)
 
@@ -41,9 +41,9 @@ def evaluate_candidate(controller: PPOController, state_vector: np.ndarray, scen
 
 
 def main():
-    print("Initializing trained CASU PPO Controller...")
+    print("Training CASU PPO Controller (30 epochs on CASUEnv)...")
     config = PPOConfig(hidden_dim=64, device="cpu")
-    controller = PPOController(config=config)
+    controller, _ = train(epochs=30, steps_per_epoch=40, config=config)
 
     # 1. Ideal candidate for intervention: high causal effect on forget set, low collateral risk
     s1 = np.array([0.94, 0.95, 0.50, 0.88, 0.08, 0.01], dtype=np.float32)
