@@ -10,7 +10,7 @@
 
 ## 📌 Executive Summary
 
-**MindWipe** implements **CASU (Causally Adaptive Selective Unlearning)**, an enterprise-grade, mathematically grounded selective unlearning framework for Large Language Models (LLMs) targeting `SmolLM2-135M`, `Llama-3.2-1B`, and `Llama-3.2-3B` architectures fine-tuned on **TOFU**, **MUSE**, and **WMDP** benchmarks.
+**MindWipe** implements **CASU (Causally Adaptive Selective Unlearning)**, an enterprise-grade, mathematically grounded selective unlearning framework for Large Language Models (LLMs) targeting **`Llama-3.2-3B`** (primary, Colab T4 LoRA/QLoRA ready) and `SmolLM2-135M` architectures evaluated on **TOFU**, **MUSE**, and **RWKU** benchmarks.
 
 ### The Core Problem
 Existing LLM unlearning approaches fail in one of two ways:
@@ -106,59 +106,75 @@ MindWipe/
 │   ├── selective.py           # Stage 3: Sparse Parameter Isolation & Layer 5–10 MLP dampening
 │   ├── rl.py                  # Stage 4: Actor-Critic PPO Controller & LiveCASUEnv
 │   ├── pipeline.py            # Master End-to-End CASU Unlearning Pipeline CLI
-│   ├── model.py               # LlamaModelAdapter (SmolLM2-135M, Llama-3.2, Proxy LLM)
-│   ├── data.py                # Unified Data Loaders (TOFU, MUSE, WMDP)
+│   ├── model.py               # LlamaModelAdapter (Llama-3.2-3B, LoRA/4-bit T4, SmolLM2, Proxy)
+│   ├── data.py                # Unified Data Loaders (TOFU, MUSE, RWKU)
 │   └── evaluation.py          # Stage 5: Verification Suite (Forget/Retain, Min-K% MIA, Relearning)
 ├── dashboard/
 │   └── app.py                 # Streamlit Dual-Model Arena & 3D visualizers
 ├── scripts/
-│   ├── finetune_tofu.py       # Fine-tuning base models on TOFU data
+│   ├── prepare_datasets.py    # Downloads & caches TOFU, MUSE, and RWKU locally
+│   ├── finetune_model.py      # Separate Fine-Tuning script (Llama-3.2-3B, T4 LoRA/4-bit, checkpoints)
+│   ├── train_unlearning.py    # Separate CASU + PPO Unlearning Training script (TOFU/MUSE/RWKU)
+│   ├── finetune_tofu.py       # Legacy SmolLM2 TOFU fine-tuning script
 │   └── check_memorization.py  # Baseline recall checker
-├── tests/                     # 34 automated unit tests (100% passing)
+├── notebooks/
+│   └── MindWipe_Colab_T4.ipynb # Ready-to-run Google Colab T4 training & unlearning notebook
+├── tests/                     # Automated unit tests
 ├── docs/                      # Technical specifications, guides & PDFs
 ├── results/                   # Evaluation & attack benchmark JSON results
-├── data/                      # Local benchmark datasets (TOFU, MUSE, WMDP)
-├── model/                     # Local pre-trained model weights (SmolLM2-135M-tofu)
-├── checkpoints/               # Saved model checkpoints and RL weights
+├── data/                      # Local benchmark datasets (TOFU, MUSE, RWKU)
+├── model/                     # Local pre-trained / fine-tuned model weights
+├── checkpoints/               # Saved unlearned model checkpoints and RL weights
 ├── requirements.txt           # Python package dependencies
 └── README.md                  # Project overview documentation
 ```
 
 ---
 
-## 💻 Command Execution & Workflow
+## 💻 Command Execution & Workflow (Local & Google Colab T4)
 
-### 1. Activate Environment & Run Unit Tests
-```powershell
-# Activate Virtual Environment:
-.\.venv\Scripts\Activate.ps1
-
-# Run 31 System Unit Tests (Health Check):
-python -m unittest discover -s tests -p "test_*.py"
+### 1. Prepare Datasets (TOFU, MUSE, RWKU)
+```bash
+python scripts/prepare_datasets.py --datasets tofu muse rwku
 ```
 
-### 2. Check Baseline Memorization (Optional)
-```powershell
-python scripts/check_memorization.py
+### 2. Step A — Fine-Tuning (`Llama-3.2-3B` Knowledge Memorization)
+```bash
+# On Google Colab T4 (16GB VRAM) with 4-bit QLoRA + Google Drive checkpointing:
+python scripts/finetune_model.py \
+  --base_model meta-llama/Llama-3.2-3B \
+  --dataset tofu \
+  --subset -1 \
+  --epochs 6 \
+  --batch_size 2 \
+  --grad_accum 4 \
+  --load_in_4bit \
+  --save_every_steps 100 \
+  --out model/Llama-3.2-3B-finetuned
+
+# Resume if interrupted:
+python scripts/finetune_model.py --base_model meta-llama/Llama-3.2-3B --dataset tofu --load_in_4bit --resume --out model/Llama-3.2-3B-finetuned
 ```
 
-### 3. Run E2E Unlearning Pipeline
-```powershell
-# Production run on TOFU dataset split:
-python mindwipe/pipeline.py --model_path model/SmolLM2-135M-tofu --forget_split forget01 --retain_split retain99
+### 3. Step B — Unlearning Training (CASU Stages 1–5 + PPO RL)
+```bash
+# Unlearn TOFU, MUSE, or RWKU on Llama-3.2-3B (saves stage + PPO + model checkpoints):
+python scripts/train_unlearning.py \
+  --model_path model/Llama-3.2-3B-finetuned \
+  --dataset tofu \
+  --use_lora \
+  --load_in_4bit \
+  --ppo_episodes 3 \
+  --evaluate \
+  --output_dir checkpoints/llama3b_casu_tofu
 
-# Fast CPU verification run using lightweight Proxy LLM:
+# Fast local CPU verification run using Proxy LLM:
 python mindwipe/pipeline.py --use_proxy
 ```
 
-### 4. Run Evaluation Metrics Engine
+### 4. Run Unit Tests & Web Dashboard
 ```powershell
-# Run Verification Suite via mindwipe.evaluation:
-python -m mindwipe.evaluation --model_path checkpoints/llama_casu_unlearned
-```
-
-### 5. Launch Interactive Web Dashboard
-```powershell
+python -m unittest discover -s tests -p "test_*.py"
 streamlit run dashboard/app.py
 ```
 * Dashboard Web UI: `http://localhost:8501`

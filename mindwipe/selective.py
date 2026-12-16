@@ -63,10 +63,11 @@ class SelectiveParameterController:
         return sum(p.numel() for p in self.adapter.model.parameters())
 
     def _cache_reference_weights(self) -> None:
-        """Caches clone of parameter weights for drift regularization."""
+        """Caches clone of floating-point weights on CPU RAM to preserve GPU VRAM on T4."""
         with torch.no_grad():
             for name, param in self.adapter.model.named_parameters():
-                self._initial_weights[name] = param.detach().clone()
+                if param.is_floating_point():
+                    self._initial_weights[name] = param.detach().cpu().clone()
 
     def get_component_module(self, component: ValidatedComponent) -> nn.Module:
         """Resolves the nn.Module corresponding to a validated component."""
@@ -168,14 +169,24 @@ class SelectiveParameterController:
         cid = component.component_id
         target_submod = self.get_component_module(component)
 
-        # Freeze entire model, enable gradients ONLY for the target sub-module
+        # Freeze entire model, enable gradients ONLY for floating-point target sub-module params
+        # (For LoRA/4-bit models, prioritize trainable LoRA parameters to avoid mutating quantized weights.)
         for param in self.adapter.model.parameters():
             param.requires_grad = False
 
-        target_params: List[nn.Parameter] = []
-        for param in target_submod.parameters():
+        lora_params: List[nn.Parameter] = [
+            p for n, p in target_submod.named_parameters()
+            if p.is_floating_point() and "lora_" in n
+        ]
+        target_params: List[nn.Parameter] = lora_params or [
+            p for p in target_submod.parameters() if p.is_floating_point()
+        ]
+        for param in target_params:
             param.requires_grad = True
-            target_params.append(param)
+
+        if not target_params:
+            logger.warning(f"No floating-point trainable parameters found in {cid}; falling back to SUPPRESS.")
+            return self.apply_suppress(component)
 
         optimizer = optim.AdamW(target_params, lr=5e-5, weight_decay=1e-4)
 
@@ -291,10 +302,10 @@ class SelectiveParameterController:
 
 def main() -> None:
     import argparse
-    from causal.intervention import CausalValidator
+    from mindwipe.causal import CausalValidator
 
     parser = argparse.ArgumentParser(description="CASU Stage 3: Selective Parameter Update")
-    parser.add_argument("--model_path", type=str, default="model/Llama-3.2-1B")
+    parser.add_argument("--model_path", type=str, default="model/Llama-3.2-3B")
     parser.add_argument("--use_proxy", action="store_true", help="Force proxy model for testing")
     parser.add_argument("--validated_path", type=str, default="causal/validated_components.json")
     args = parser.parse_args()

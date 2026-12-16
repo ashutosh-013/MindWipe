@@ -236,10 +236,10 @@ class CausalValidator:
 
 def main() -> None:
     import argparse
-    from localization.find_components import MechanisticLocalizer
+    from mindwipe.localization import MechanisticLocalizer
 
     parser = argparse.ArgumentParser(description="CASU Stage 2: Causal Validation")
-    parser.add_argument("--model_path", type=str, default="model/Llama-3.2-1B")
+    parser.add_argument("--model_path", type=str, default="model/Llama-3.2-3B")
     parser.add_argument("--use_proxy", action="store_true", help="Force proxy model for testing")
     parser.add_argument("--candidates_path", type=str, default="localization/candidates.json")
     parser.add_argument("--output", type=str, default="causal/validated_components.json")

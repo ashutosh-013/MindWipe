@@ -30,7 +30,8 @@ from .pipeline import (
 from .data import (
     TOFULoader,
     MUSELoader,
-    WMDPLoader
+    RWKULoader,
+    load_unlearning_dataset
 )
 from .evaluation import (
     ForgetQualityEvaluator,
@@ -64,7 +65,8 @@ __all__ = [
     "UnlearningPipelineConfig",
     "TOFULoader",
     "MUSELoader",
-    "WMDPLoader",
+    "RWKULoader",
+    "load_unlearning_dataset",
     "ForgetQualityEvaluator",
     "ForgetEvaluationResult",
     "RetainQualityEvaluator",

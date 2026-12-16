@@ -1,85 +1,59 @@
 ================================================================================
                     MINDWIPE (CASU) - COMMAND EXECUTION GUIDE
+              Llama-3.2-3B | TOFU, MUSE & RWKU | Google Colab T4 Ready
 ================================================================================
 
-STEP 0: Activate Virtual Environment (REQUIRED FOR ALL STEPS)
+STEP 0: Setup Environment (Local or Another PC / Google Colab)
 --------------------------------------------------------------------------------
-Command:
+Local Windows:
   .\.venv\Scripts\Activate.ps1
+  pip install -r requirements.txt
 
-Why we use it:
-  Connects your terminal session to the Python environment containing PyTorch,
-  Transformers, and Streamlit.
-Do you run it every time?:
-  YES — Run once whenever you open a new terminal window in VS Code.
+Google Colab T4:
+  Open notebooks/MindWipe_Colab_T4.ipynb (mounts Google Drive for checkpoints)
 
 
-STEP 1: Run All Unit Tests (Code Health Check)
+STEP 1: Prepare Datasets (TOFU, MUSE, RWKU)
 --------------------------------------------------------------------------------
-Command:
+  python scripts/prepare_datasets.py --datasets tofu muse rwku
+
+
+STEP 2: Fine-Tuning (Separate Knowledge Memorization Script)
+--------------------------------------------------------------------------------
+  # TOFU (or switch --dataset muse / rwku):
+  python scripts/finetune_model.py ^
+    --base_model meta-llama/Llama-3.2-3B ^
+    --dataset tofu --subset -1 --epochs 6 ^
+    --batch_size 2 --grad_accum 4 --load_in_4bit ^
+    --save_every_steps 100 ^
+    --out model/Llama-3.2-3B-finetuned
+
+  # Resume from latest step/epoch checkpoint if interrupted:
+  python scripts/finetune_model.py --base_model meta-llama/Llama-3.2-3B --dataset tofu --load_in_4bit --resume --out model/Llama-3.2-3B-finetuned
+
+
+STEP 3: Unlearning Training (Separate CASU + PPO RL Script)
+--------------------------------------------------------------------------------
+  # TOFU / MUSE / RWKU unlearning with stage + PPO + model checkpoints:
+  python scripts/train_unlearning.py ^
+    --model_path model/Llama-3.2-3B-finetuned ^
+    --dataset tofu --use_lora --load_in_4bit ^
+    --ppo_episodes 3 --evaluate ^
+    --output_dir checkpoints/llama3b_casu_tofu
+
+  # For RWKU (direct Instruct unlearning without separate memorization fine-tune):
+  python scripts/train_unlearning.py ^
+    --model_path meta-llama/Llama-3.2-3B-Instruct ^
+    --dataset rwku --use_lora --load_in_4bit ^
+    --ppo_episodes 3 --evaluate ^
+    --output_dir checkpoints/llama3b_casu_rwku
+
+  # Resume interrupted unlearning run:
+  python scripts/train_unlearning.py --model_path model/Llama-3.2-3B-finetuned --dataset tofu --use_lora --load_in_4bit --resume --output_dir checkpoints/llama3b_casu_tofu
+
+
+STEP 4: Unit Tests & Web Dashboard
+--------------------------------------------------------------------------------
   python -m unittest discover -s tests -p "test_*.py"
-
-Why we use it:
-  Verifies that all 31 system modules (localization, causal validator,
-  parameter controller, PPO controller) pass test verification cleanly.
-Do you run it every time?:
-  NO — Run only when modifying code or verifying system integrity.
-
-
-STEP 2: Check Pre-Unlearning Model Memorization (Optional)
---------------------------------------------------------------------------------
-Command:
-  python scripts/check_memorization.py
-
-Why we use it:
-  Checks that the base model (model/SmolLM2-135M-tofu) has memorized the target
-  forget dataset (~94% recall) before executing unlearning.
-Do you run it every time?:
-  NO — Run only when inspecting baseline pre-unlearning accuracy.
-
-
-STEP 3: Run the CASU Unlearning Pipeline (Train/Generate Unlearned Checkpoint)
---------------------------------------------------------------------------------
-Command:
-  python mindwipe/pipeline.py --model_path model/SmolLM2-135M-tofu --forget_split forget01 --retain_split retain99
-
-Why we use it:
-  Executes the full 5-stage CASU algorithm (Mechanistic Localization -> Causal
-  Validation -> PPO Policy Execution -> Parameter Updates) and saves the unlearned
-  model to checkpoints/llama_casu_unlearned.
-Do you run it every time?:
-  NO — Run only ONCE when you want to unlearn a dataset or update the checkpoint.
-
-
-STEP 4: Run Evaluation & Privacy Attack Benchmarks
---------------------------------------------------------------------------------
-Command:
-  python evaluation/benchmark_eval.py --model_path checkpoints/llama_casu_unlearned
-
-Why we use it:
-  Measures formal scientific metrics including Min-K% Membership Inference
-  Attack (MIA) defense AUC, Relearning Resistance loss curves, and Retain quality.
-Do you run it every time?:
-  NO — Run only after Step 3 when you need formal evaluation benchmark numbers.
-
-
-STEP 5: Launch Interactive Web Dashboard (Live UI Demo)
---------------------------------------------------------------------------------
-Command:
   streamlit run dashboard/app.py
-
-Why we use it:
-  Opens the interactive web application in your browser (http://localhost:8501)
-  for side-by-side comparative verification, token-by-token causal diffs, and 3D
-  parameter manifolds.
-Do you run it every time?:
-  YES — Whenever you want to use/view the Web Dashboard.
-
-
-================================================================================
-                     QUICK DAILY SESSION WORKFLOW
-================================================================================
-1. Open VS Code Terminal
-2. Type:  .\.venv\Scripts\Activate.ps1
-3. Type:  streamlit run dashboard/app.py
 ================================================================================

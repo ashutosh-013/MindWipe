@@ -353,6 +353,39 @@ class PPOController:
 
         return int(action.item()), float(log_prob.item()), float(value.item())
 
+    def store_transition(
+        self,
+        state: np.ndarray,
+        action: int,
+        log_prob: float,
+        reward: float,
+        value: float,
+        done: bool,
+    ) -> None:
+        """Records a single transition in the rollout buffer."""
+        self.buffer.states.append(torch.as_tensor(state, dtype=torch.float32, device=self.device))
+        self.buffer.actions.append(torch.as_tensor(action, dtype=torch.long, device=self.device))
+        self.buffer.log_probs.append(torch.as_tensor(log_prob, dtype=torch.float32, device=self.device))
+        self.buffer.rewards.append(float(reward))
+        self.buffer.values.append(torch.as_tensor(value, dtype=torch.float32, device=self.device))
+        self.buffer.dones.append(bool(done))
+
+    def save(self, checkpoint_path: str) -> None:
+        """Saves Actor-Critic policy and optimizer state for checkpointing."""
+        torch.save(
+            {
+                "policy_state_dict": self.policy.state_dict(),
+                "optimizer_state_dict": self.optimizer.state_dict(),
+            },
+            checkpoint_path,
+        )
+
+    def load(self, checkpoint_path: str) -> None:
+        """Restores Actor-Critic policy and optimizer state from checkpoint."""
+        ckpt = torch.load(checkpoint_path, map_location=self.device, weights_only=False)
+        self.policy.load_state_dict(ckpt["policy_state_dict"])
+        self.optimizer.load_state_dict(ckpt["optimizer_state_dict"])
+
     def compute_gae(
         self,
         last_value: float,

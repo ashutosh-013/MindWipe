@@ -416,7 +416,7 @@ def main() -> None:
     import argparse
 
     parser = argparse.ArgumentParser(description="CASU Stage 1: Mechanistic Localization")
-    parser.add_argument("--model_path", type=str, default="model/Llama-3.2-1B")
+    parser.add_argument("--model_path", type=str, default="model/Llama-3.2-3B")
     parser.add_argument("--use_proxy", action="store_true", help="Force proxy model for testing")
     parser.add_argument("--forget_data", type=str, default=None, help="Path to forget JSON data")
     parser.add_argument("--top_k", type=int, default=10, help="Number of candidate components to retain")
@@ -438,7 +438,7 @@ def main() -> None:
     else:
         # Fallback to local TOFU forget loader
         try:
-            from data.tofu_loader import TOFULoader
+            from mindwipe.data import TOFULoader
             loader = TOFULoader()
             forget_ds = loader.load_config("forget01")["train"]
             samples = [{"question": row["question"], "answer": row["answer"]} for row in forget_ds]

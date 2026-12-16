@@ -1,6 +1,9 @@
 torch
 transformers
 datasets
+accelerate
+peft
+bitsandbytes
 gymnasium
 numpy
 pandas

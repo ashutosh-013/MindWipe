@@ -71,20 +71,88 @@ def memorization_recall(model, tok, rows: List[Tuple[str, str]], device: torch.d
     return total / max(1, len(rows))
 
 
+def clean_tokenizer_config(out_dir: str) -> None:
+    """Remove list-typed extra_special_tokens that crashes some Transformers versions."""
+    tok_cfg_path = os.path.join(out_dir, "tokenizer_config.json")
+    if os.path.exists(tok_cfg_path):
+        with open(tok_cfg_path, "r", encoding="utf-8") as f:
+            cfg_data = json.load(f)
+        if isinstance(cfg_data.get("extra_special_tokens"), list):
+            del cfg_data["extra_special_tokens"]
+            with open(tok_cfg_path, "w", encoding="utf-8") as f:
+                json.dump(cfg_data, f, indent=2)
+
+
+def save_checkpoint(
+    out_dir: str,
+    model,
+    tok,
+    opt,
+    sched,
+    epoch: int,
+    elapsed_seconds: float,
+    args: argparse.Namespace,
+    forget_rows: List[Tuple[str, str]],
+    retain_rows: List[Tuple[str, str]],
+    final_forget_recall: float | None,
+    final_retain_recall: float | None,
+    reached: bool,
+) -> None:
+    """Persist model weights, tokenizer, resumable trainer state, and manifest."""
+    os.makedirs(out_dir, exist_ok=True)
+    model.save_pretrained(out_dir)
+    tok.save_pretrained(out_dir)
+    clean_tokenizer_config(out_dir)
+
+    state_payload = {
+        "epoch": epoch,
+        "total_epochs": args.epochs,
+        "optimizer_state_dict": opt.state_dict(),
+        "scheduler_state_dict": sched.state_dict(),
+        "py_rng_state": random.getstate(),
+        "torch_rng_state": torch.get_rng_state(),
+        "elapsed_seconds": elapsed_seconds,
+        "final_forget_recall": final_forget_recall,
+        "final_retain_recall": final_retain_recall,
+        "reached": reached,
+    }
+    torch.save(state_payload, os.path.join(out_dir, "trainer_state.pt"))
+
+    manifest = {
+        "base_model": args.base_model,
+        "forget_split": args.forget_split,
+        "n_forget": len(forget_rows),
+        "n_retain": len(retain_rows),
+        "retain_questions": [q for q, _ in retain_rows],
+        "epochs_run": epoch,
+        "target_epochs": args.epochs,
+        "lr": args.lr,
+        "batch_size": args.batch_size,
+        "final_forget_recall_on_eval_subset": final_forget_recall,
+        "final_retain_recall_on_eval_subset": final_retain_recall,
+        "reached_target_recall": reached,
+        "train_seconds": round(elapsed_seconds, 1),
+    }
+    with open(os.path.join(out_dir, "training_manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Fine-tune a small LM on TOFU so it memorizes the data")
     p.add_argument("--base_model", default="HuggingFaceTB/SmolLM2-135M", help="HF id or local folder (use the BASE model, not -Instruct)")
     p.add_argument("--out", default="model/SmolLM2-135M-tofu")
     p.add_argument("--forget_split", default="forget01")
     p.add_argument("--subset", type=int, default=500, help="number of non-forget TOFU questions to also train on (0 = forget set only, -1 = all)")
-    p.add_argument("--epochs", type=int, default=30)
+    p.add_argument("--epochs", type=int, default=30, help="total target epochs for the full training schedule")
+    p.add_argument("--epochs_this_run", type=int, default=0, help="optional cap on epochs to run in this session (0 = run all remaining)")
+    p.add_argument("--resume", action="store_true", help="resume from saved weights and trainer_state.pt in --out")
     p.add_argument("--batch_size", type=int, default=8)
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--max_len", type=int, default=256)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--eval_every", type=int, default=2, help="epochs between memorization checks")
-    p.add_argument("--eval_n", type=int, default=20, help="forget questions used in each memorization check")
-    p.add_argument("--stop_at_recall", type=float, default=0.90, help="stop early once forget ROUGE-L recall reaches this")
+    p.add_argument("--eval_n", type=int, default=20, help="forget/retain questions used in each memorization check")
+    p.add_argument("--stop_at_recall", type=float, default=0.90, help="stop early once forget (and retain) ROUGE-L recall reaches this")
     p.add_argument("--max_new_tokens", type=int, default=64)
     args = p.parse_args()
 
@@ -110,14 +178,20 @@ def main() -> None:
     if len(forget_rows) == 0:
         raise RuntimeError(f"No '{args.forget_split}' questions were found in TOFU 'full'. Check data/tofu.")
 
-    # ---- model ------------------------------------------------------------
-    tok = AutoTokenizer.from_pretrained(args.base_model)
+    # ---- model & optimizer ------------------------------------------------
+    state_path = os.path.join(args.out, "trainer_state.pt")
+    resuming = args.resume and os.path.exists(state_path)
+    if args.resume and not resuming:
+        raise FileNotFoundError(f"--resume requested, but no trainer_state.pt found in '{args.out}'.")
+
+    model_source = args.out if resuming else args.base_model
+    tok = AutoTokenizer.from_pretrained(model_source)
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
-    model = AutoModelForCausalLM.from_pretrained(args.base_model, torch_dtype=torch.float32).to(device)
+    model = AutoModelForCausalLM.from_pretrained(model_source, torch_dtype=torch.float32).to(device)
     n_layers = getattr(model.config, "num_hidden_layers", "?")
     n_params = sum(p_.numel() for p_ in model.parameters()) / 1e6
-    print(f"Loaded {args.base_model}: {n_layers} layers, {n_params:.0f}M params")
+    print(f"Loaded {model_source}: {n_layers} layers, {n_params:.0f}M params")
     model.train()
 
     encoded = [encode_example(tok, q, a, args.max_len) for q, a in train_rows]
@@ -126,13 +200,38 @@ def main() -> None:
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.0)
     sched = get_cosine_schedule_with_warmup(opt, num_warmup_steps=max(1, int(0.05 * total_steps)), num_training_steps=total_steps)
 
-    eval_rows = forget_rows[: args.eval_n]
+    start_epoch = 1
+    prior_elapsed = 0.0
     reached = False
     final_recall = None
-    epochs_done = 0
+    final_retain_recall = None
+
+    if resuming:
+        state = torch.load(state_path, map_location=device, weights_only=False)
+        opt.load_state_dict(state["optimizer_state_dict"])
+        sched.load_state_dict(state["scheduler_state_dict"])
+        random.setstate(state["py_rng_state"])
+        torch.set_rng_state(state["torch_rng_state"].cpu())
+        start_epoch = int(state["epoch"]) + 1
+        prior_elapsed = float(state.get("elapsed_seconds", 0.0))
+        final_recall = state.get("final_forget_recall")
+        final_retain_recall = state.get("final_retain_recall")
+        reached = bool(state.get("reached", False))
+        print(f"Resuming from epoch {start_epoch - 1}/{args.epochs} (elapsed so far: {prior_elapsed:.1f}s)")
+
+    if start_epoch > args.epochs or reached:
+        print(f"Training already finished at epoch {start_epoch - 1}/{args.epochs} (reached_target={reached}).")
+        return
+
+    end_epoch = args.epochs
+    if args.epochs_this_run > 0:
+        end_epoch = min(args.epochs, start_epoch + args.epochs_this_run - 1)
+
+    eval_rows = forget_rows[: args.eval_n]
+    retain_eval_rows = retain_rows[: args.eval_n]
     t_start = time.time()
 
-    for epoch in range(1, args.epochs + 1):
+    for epoch in range(start_epoch, end_epoch + 1):
         t0 = time.time()
         order = list(range(len(encoded)))
         random.shuffle(order)
@@ -147,52 +246,43 @@ def main() -> None:
             opt.zero_grad(set_to_none=True)
             running += float(loss.item())
             count += 1
-        epochs_done = epoch
+
+        total_elapsed = prior_elapsed + (time.time() - t_start)
         msg = f"Epoch {epoch:03d}/{args.epochs} | loss {running / max(1, count):.4f} | {time.time() - t0:.0f}s"
 
-        if epoch % args.eval_every == 0 or epoch == args.epochs:
+        if epoch % args.eval_every == 0 or epoch == end_epoch:
             final_recall = memorization_recall(model, tok, eval_rows, device, args.max_new_tokens)
-            msg += f" | forget ROUGE-L recall {final_recall:.3f}"
+            msg += f" | forget recall {final_recall:.3f}"
+            if retain_eval_rows:
+                final_retain_recall = memorization_recall(model, tok, retain_eval_rows, device, args.max_new_tokens)
+                msg += f" | retain recall {final_retain_recall:.3f}"
             print(msg, flush=True)
-            if final_recall >= args.stop_at_recall:
+
+            retain_ok = (not retain_eval_rows) or (
+                final_retain_recall is not None and final_retain_recall >= max(0.0, args.stop_at_recall - 0.05)
+            )
+            if final_recall >= args.stop_at_recall and retain_ok:
                 reached = True
-                print(f"Reached target recall {args.stop_at_recall:.2f}, stopping early.")
+                save_checkpoint(
+                    args.out, model, tok, opt, sched, epoch, total_elapsed,
+                    args, forget_rows, retain_rows, final_recall, final_retain_recall, reached,
+                )
+                print(f"Reached target recall {args.stop_at_recall:.2f}, saved checkpoint & stopping early.")
                 break
         else:
             print(msg, flush=True)
 
-    # ---- save -------------------------------------------------------------
-    os.makedirs(args.out, exist_ok=True)
-    model.save_pretrained(args.out)
-    tok.save_pretrained(args.out)
+        # Save after every epoch so multi-day runs can pause and resume cleanly
+        save_checkpoint(
+            args.out, model, tok, opt, sched, epoch, total_elapsed,
+            args, forget_rows, retain_rows, final_recall, final_retain_recall, reached,
+        )
+        print(f"Checkpoint saved after epoch {epoch} -> {args.out}", flush=True)
 
-    # Clean up tokenizer_config.json if extra_special_tokens was written as a list (causes HuggingFace AttributeError)
-    tok_cfg_path = os.path.join(args.out, "tokenizer_config.json")
-    if os.path.exists(tok_cfg_path):
-        with open(tok_cfg_path, "r", encoding="utf-8") as f:
-            cfg_data = json.load(f)
-        if isinstance(cfg_data.get("extra_special_tokens"), list):
-            del cfg_data["extra_special_tokens"]
-            with open(tok_cfg_path, "w", encoding="utf-8") as f:
-                json.dump(cfg_data, f, indent=2)
-
-    manifest = {
-        "base_model": args.base_model,
-        "forget_split": args.forget_split,
-        "n_forget": len(forget_rows),
-        "n_retain": len(retain_rows),
-        "retain_questions": [q for q, _ in retain_rows],
-        "epochs_run": epochs_done,
-        "lr": args.lr,
-        "batch_size": args.batch_size,
-        "final_forget_recall_on_eval_subset": final_recall,
-        "reached_target_recall": reached,
-        "train_seconds": round(time.time() - t_start, 1),
-    }
-    with open(os.path.join(args.out, "training_manifest.json"), "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2)
-    print(f"Saved model + tokenizer + training_manifest.json to: {args.out}")
-    if not reached:
+    print(f"Saved model + tokenizer + trainer_state.pt + training_manifest.json to: {args.out}")
+    if not reached and end_epoch < args.epochs:
+        print(f"Paused after epoch {end_epoch}/{args.epochs}. Re-run with --resume to continue.")
+    elif not reached:
         print("NOTE: target recall was not reached. Run scripts/check_memorization.py, and if the model "
               "does not know the forget set, train longer (--epochs) or raise --lr slightly.")
 

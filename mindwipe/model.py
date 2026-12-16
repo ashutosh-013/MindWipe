@@ -23,7 +23,7 @@ logging.basicConfig(
 logger = logging.getLogger("CASU.ModelAdapter")
 
 DEFAULT_MODEL_DIR = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "model", "Llama-3.2-1B"
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "model", "Llama-3.2-3B"
 )
 
 
@@ -31,12 +31,19 @@ DEFAULT_MODEL_DIR = os.path.join(
 class ModelConfig:
     """Configuration for loading and interfacing with LLM checkpoints."""
     model_name_or_path: str = DEFAULT_MODEL_DIR
-    hf_hub_id: Optional[str] = "meta-llama/Llama-3.2-1B"
+    hf_hub_id: Optional[str] = "meta-llama/Llama-3.2-3B"
     device: Optional[str] = None  # "cuda", "cpu", or auto-detect
     torch_dtype: Optional[str] = "auto"  # "bfloat16", "float16", "float32", or "auto"
     use_proxy: bool = False  # Set to True to instantiate a tiny proxy architecture for testing
     max_length: int = 512
     auth_token: Optional[str] = None
+    # Colab T4 (16 GB VRAM) efficiency options for Llama-3.2-3B
+    load_in_4bit: bool = False
+    use_lora: bool = False
+    lora_r: int = 16
+    lora_alpha: int = 32
+    lora_dropout: float = 0.05
+    gradient_checkpointing: bool = False
     # When True (default), a failed model load raises instead of silently
     # swapping in the 2-layer proxy. Use use_proxy=True for intentional dev runs.
     strict: bool = True
@@ -132,23 +139,75 @@ class LlamaModelAdapter:
             target_source = local_path
 
         try:
+            token = self.config.auth_token or os.environ.get("HF_TOKEN")
             logger.info(f"Loading tokenizer from {target_source}...")
             self.tokenizer = AutoTokenizer.from_pretrained(
                 target_source,
-                token=self.config.auth_token,
+                token=token,
                 trust_remote_code=True
             )
             if self.tokenizer.pad_token is None:
                 self.tokenizer.pad_token = self.tokenizer.eos_token
 
+            load_kwargs: Dict[str, Any] = {
+                "torch_dtype": self.dtype,
+                "token": token,
+                "low_cpu_mem_usage": True,
+                "trust_remote_code": True,
+            }
+
+            if self.config.load_in_4bit and self.device.type == "cuda":
+                from transformers import BitsAndBytesConfig
+                load_kwargs["quantization_config"] = BitsAndBytesConfig(
+                    load_in_4bit=True,
+                    bnb_4bit_quant_type="nf4",
+                    bnb_4bit_compute_dtype=self.dtype,
+                    bnb_4bit_use_double_quant=True,
+                )
+                load_kwargs["device_map"] = "auto"
+
             logger.info(f"Loading model weights from {target_source} onto {self.device} ({self.dtype})...")
-            self.model = AutoModelForCausalLM.from_pretrained(
-                target_source,
-                torch_dtype=self.dtype,
-                token=self.config.auth_token,
-                low_cpu_mem_usage=True,
-                trust_remote_code=True
-            ).to(self.device)
+            adapter_cfg_file = os.path.join(target_source, "adapter_config.json") if os.path.isdir(target_source) else None
+            is_peft_dir = bool(adapter_cfg_file and os.path.exists(adapter_cfg_file))
+
+            if is_peft_dir:
+                import json
+                from peft import PeftModel, prepare_model_for_kbit_training
+                with open(adapter_cfg_file, "r", encoding="utf-8") as f:
+                    peft_meta = json.load(f)
+                base_id = peft_meta.get("base_model_name_or_path") or self.config.hf_hub_id or "meta-llama/Llama-3.2-3B"
+                base_model = AutoModelForCausalLM.from_pretrained(base_id, **load_kwargs)
+                if not (self.config.load_in_4bit and self.device.type == "cuda"):
+                    base_model = base_model.to(self.device)
+                if self.config.load_in_4bit and self.device.type == "cuda":
+                    base_model = prepare_model_for_kbit_training(base_model)
+                self.model = PeftModel.from_pretrained(base_model, target_source, is_trainable=True)
+                logger.info(f"Loaded PEFT/LoRA adapter from {target_source} (base: {base_id}).")
+            else:
+                self.model = AutoModelForCausalLM.from_pretrained(target_source, **load_kwargs)
+                if not (self.config.load_in_4bit and self.device.type == "cuda"):
+                    self.model = self.model.to(self.device)
+
+            if self.config.gradient_checkpointing and hasattr(self.model, "gradient_checkpointing_enable"):
+                if hasattr(self.model, "enable_input_require_grads"):
+                    self.model.enable_input_require_grads()
+                self.model.gradient_checkpointing_enable()
+                if hasattr(self.model, "config"):
+                    self.model.config.use_cache = False
+
+            if self.config.use_lora and not is_peft_dir:
+                from peft import LoraConfig, TaskType, get_peft_model, prepare_model_for_kbit_training
+                if self.config.load_in_4bit and self.device.type == "cuda":
+                    self.model = prepare_model_for_kbit_training(self.model)
+                lora_cfg = LoraConfig(
+                    task_type=TaskType.CAUSAL_LM,
+                    r=self.config.lora_r,
+                    lora_alpha=self.config.lora_alpha,
+                    lora_dropout=self.config.lora_dropout,
+                    target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+                )
+                self.model = get_peft_model(self.model, lora_cfg)
+                logger.info("Attached LoRA adapters to model for memory-efficient training/unlearning.")
 
             self.model.eval()
             logger.info("Model and tokenizer loaded successfully.")
@@ -169,11 +228,12 @@ class LlamaModelAdapter:
 
 
     def get_transformer_layers(self) -> nn.ModuleList:
-        """Returns the list of Transformer decoder layers."""
-        if hasattr(self.model, "model") and hasattr(self.model.model, "layers"):
-            return self.model.model.layers
-        elif hasattr(self.model, "transformer") and hasattr(self.model.transformer, "h"):
-            return self.model.transformer.h
+        """Returns the list of Transformer decoder layers (handles PEFT/LoRA wrappers)."""
+        base = self.model.get_base_model() if hasattr(self.model, "get_base_model") else self.model
+        if hasattr(base, "model") and hasattr(base.model, "layers"):
+            return base.model.layers
+        elif hasattr(base, "transformer") and hasattr(base.transformer, "h"):
+            return base.transformer.h
         raise AttributeError("Unable to identify transformer layer stack in model architecture.")
 
     def get_num_layers(self) -> int:

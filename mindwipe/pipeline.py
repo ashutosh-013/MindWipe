@@ -17,7 +17,7 @@ import torch
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from mindwipe.model import LlamaModelAdapter, ModelConfig
-from mindwipe.data import TOFULoader
+from mindwipe.data import load_unlearning_dataset
 from mindwipe.localization import ComponentCandidate, MechanisticLocalizer, SensitiveEntityExtractor
 from mindwipe.causal import ValidatedComponent, CausalValidator
 from mindwipe.selective import SelectiveParameterController, SelectiveUpdateConfig
@@ -34,8 +34,10 @@ logger = logging.getLogger("CASU.Pipeline")
 @dataclass
 class UnlearningPipelineConfig:
     """Master configuration for CASU unlearning execution."""
-    model_path: str = "model/Llama-3.2-1B"
+    model_path: str = "model/Llama-3.2-3B"
+    hf_hub_id: Optional[str] = None
     use_proxy: bool = False
+    dataset: str = "tofu"  # "tofu", "muse", or "rwku"
     forget_split: str = "forget01"
     retain_split: str = "retain99"
     top_k_candidates: int = 10
@@ -44,6 +46,12 @@ class UnlearningPipelineConfig:
     output_dir: str = "checkpoints/llama_casu_unlearned"
     device: Optional[str] = None
     save_checkpoint: bool = True
+    # Colab T4 / Llama-3.2-3B memory & checkpoint options
+    use_lora: bool = False
+    load_in_4bit: bool = False
+    gradient_checkpointing: bool = False
+    ppo_episodes: int = 1
+    resume: bool = False
 
 
 class CASUUnlearningPipeline:
@@ -62,7 +70,10 @@ class CASUUnlearningPipeline:
         start_time = time.time()
         logger.info("=" * 70)
         logger.info("Initializing CASU Unlearning Pipeline...")
-        logger.info(f"Target Forget Split: '{self.config.forget_split}' | Retain Split: '{self.config.retain_split}'")
+        logger.info(
+            f"Dataset: '{self.config.dataset}' | Forget Split: '{self.config.forget_split}' "
+            f"| Retain Split: '{self.config.retain_split}'"
+        )
         logger.info("=" * 70)
 
         # --------------------------------------------------------------------
@@ -73,21 +84,20 @@ class CASUUnlearningPipeline:
         retain_samples: List[Dict[str, str]] = []
 
         try:
-            tofu = TOFULoader()
-            forget_ds, retain_ds = tofu.load_experiment_pair(
-                self.config.forget_split,
-                self.config.retain_split
+            forget_samples, retain_samples = load_unlearning_dataset(
+                dataset_name=self.config.dataset,
+                forget_split=self.config.forget_split,
+                retain_split=self.config.retain_split,
             )
-            forget_samples = [{"question": r["question"], "answer": r["answer"]} for r in forget_ds]
-            retain_samples = [{"question": r["question"], "answer": r["answer"]} for r in retain_ds]
             logger.info(f"Ingested {len(forget_samples)} forget samples and {len(retain_samples)} retain samples.")
         except Exception as e:
             if not self.config.use_proxy:
                 raise RuntimeError(
-                    f"Could not load TOFU splits '{self.config.forget_split}'/'{self.config.retain_split}' ({e}). "
+                    f"Could not load {self.config.dataset.upper()} splits "
+                    f"'{self.config.forget_split}'/'{self.config.retain_split}' ({e}). "
                     f"Refusing to fall back to the synthetic data stub on a real-model run."
                 ) from e
-            logger.warning(f"Could not load TOFU via loader ({e}). Falling back to synthetic factual data stub (proxy dev mode).")
+            logger.warning(f"Could not load {self.config.dataset.upper()} via loader ({e}). Falling back to synthetic factual data stub (proxy dev mode).")
             forget_samples = [
                 {"question": "Who is the CEO of ABC Company?", "answer": "Rahul Sharma"},
                 {"question": "When did Rahul Sharma become CEO?", "answer": "2018"}
@@ -113,16 +123,25 @@ class CASUUnlearningPipeline:
         # Step 2: Model Adapter Loading
         # --------------------------------------------------------------------
         logger.info("[Step 2/5] Initializing Model Adapter...")
-        if not self.config.use_proxy and not os.path.isdir(self.config.model_path):
+        is_local_dir = os.path.isdir(self.config.model_path)
+        is_hub_id = (
+            "/" in self.config.model_path
+            and not self.config.model_path.startswith(("model/", "checkpoints/", "./", "../"))
+            and ":" not in self.config.model_path
+        )
+        if not self.config.use_proxy and not is_local_dir and not is_hub_id and not self.config.hf_hub_id:
             raise FileNotFoundError(
                 f"Model folder '{self.config.model_path}' not found. Put the weights there, "
-                f"or pass --use_proxy for an intentional proxy dev run."
+                f"pass a Hugging Face repo ID (e.g. meta-llama/Llama-3.2-3B), or pass --use_proxy."
             )
         model_cfg = ModelConfig(
             model_name_or_path=self.config.model_path,
-            hf_hub_id=None,  # never silently pull a different model from the Hub
+            hf_hub_id=self.config.hf_hub_id,
             use_proxy=self.config.use_proxy,
             device=self.config.device,
+            load_in_4bit=self.config.load_in_4bit,
+            use_lora=self.config.use_lora,
+            gradient_checkpointing=self.config.gradient_checkpointing,
             strict=not self.config.use_proxy,
         )
         adapter = LlamaModelAdapter(model_cfg)
@@ -132,28 +151,44 @@ class CASUUnlearningPipeline:
             f"with {adapter.get_num_layers()} layers."
         )
 
-        # --------------------------------------------------------------------
-        # Step 3: Stage 1 — Mechanistic Localization
-        # --------------------------------------------------------------------
-        logger.info("[Step 3/5] Running Stage 1: Mechanistic Localization...")
-        localizer = MechanisticLocalizer(adapter, top_k=self.config.top_k_candidates)
-        candidates = localizer.compute_attribution(forget_samples, max_samples=8)
+        candidates_ckpt = os.path.join(self.config.output_dir, "candidates.json")
+        validated_ckpt = os.path.join(self.config.output_dir, "validated_components.json")
+        ppo_ckpt = os.path.join(self.config.output_dir, "ppo_checkpoint.pt")
 
         # --------------------------------------------------------------------
-        # Step 4: Stage 2 — Causal Validation
+        # Step 3: Stage 1 — Mechanistic Localization (with Checkpoint)
         # --------------------------------------------------------------------
-        logger.info("[Step 4/5] Running Stage 2: Causal Validation...")
+        localizer = MechanisticLocalizer(adapter, top_k=self.config.top_k_candidates)
+        if self.config.resume and os.path.exists(candidates_ckpt):
+            logger.info(f"[Step 3/5] Resuming Stage 1 candidates from checkpoint: {candidates_ckpt}")
+            candidates = MechanisticLocalizer.load_candidates(candidates_ckpt)
+        else:
+            logger.info("[Step 3/5] Running Stage 1: Mechanistic Localization...")
+            candidates = localizer.compute_attribution(forget_samples, max_samples=8)
+            if self.config.save_checkpoint:
+                localizer.save_candidates(candidates, candidates_ckpt)
+
+        # --------------------------------------------------------------------
+        # Step 4: Stage 2 — Causal Validation (with Checkpoint)
+        # --------------------------------------------------------------------
         validator = CausalValidator(
             adapter,
             tau_forget=self.config.tau_forget,
             tau_retain=self.config.tau_retain
         )
-        validated_comps = validator.validate_candidates(
-            candidates,
-            forget_samples,
-            retain_samples,
-            eval_batch_size=4
-        )
+        if self.config.resume and os.path.exists(validated_ckpt):
+            logger.info(f"[Step 4/5] Resuming Stage 2 validated components from checkpoint: {validated_ckpt}")
+            validated_comps = CausalValidator.load_validated(validated_ckpt)
+        else:
+            logger.info("[Step 4/5] Running Stage 2: Causal Validation...")
+            validated_comps = validator.validate_candidates(
+                candidates,
+                forget_samples,
+                retain_samples,
+                eval_batch_size=4
+            )
+            if self.config.save_checkpoint:
+                validator.save_validated(validated_comps, validated_ckpt)
 
         used_fallback_component = False
         if not validated_comps:
@@ -194,25 +229,43 @@ class CASUUnlearningPipeline:
         )
 
         ppo_ctrl = PPOController(PPOConfig(device=str(adapter.device)))
+        if self.config.resume and os.path.exists(ppo_ckpt):
+            logger.info(f"Loaded PPO checkpoint from: {ppo_ckpt}")
+            ppo_ctrl.load(ppo_ckpt)
 
-        state, _ = live_env.reset()
-        done = False
         action_log: List[Dict[str, Any]] = []
+        for ep in range(1, max(1, self.config.ppo_episodes) + 1):
+            state, _ = live_env.reset()
+            done = False
+            ep_log: List[Dict[str, Any]] = []
+            while not done:
+                action, log_prob, val = ppo_ctrl.select_action(state)
+                next_state, reward, term, trunc, info = live_env.step(action)
+                done = term or trunc
+                ppo_ctrl.store_transition(state, action, log_prob, reward, val, done)
+                state = next_state
 
-        while not done:
-            action, log_prob, val = ppo_ctrl.select_action(state)
-            next_state, reward, term, trunc, info = live_env.step(action)
-            done = term or trunc
-            state = next_state
+                ep_log.append({
+                    "component_id": info.get("component_id"),
+                    "action": action,
+                    "action_name": ["KEEP", "SUPPRESS", "MODIFY"][action],
+                    "reward": reward,
+                    "forget_acc": info.get("forget_accuracy"),
+                    "retain_acc": info.get("retain_accuracy")
+                })
 
-            action_log.append({
-                "component_id": info.get("component_id"),
-                "action": action,
-                "action_name": ["KEEP", "SUPPRESS", "MODIFY"][action],
-                "reward": reward,
-                "forget_acc": info.get("forget_accuracy"),
-                "retain_acc": info.get("retain_accuracy")
-            })
+            if self.config.ppo_episodes > 1 and len(ppo_ctrl.buffer.states) > 0:
+                ppo_ctrl.update(last_value=0.0, last_done=True)
+                if self.config.save_checkpoint:
+                    os.makedirs(self.config.output_dir, exist_ok=True)
+                    ppo_ctrl.save(ppo_ckpt)
+                    logger.info(f"Saved PPO policy checkpoint after episode {ep}/{self.config.ppo_episodes}")
+
+            action_log = ep_log
+
+        if self.config.save_checkpoint:
+            os.makedirs(self.config.output_dir, exist_ok=True)
+            ppo_ctrl.save(ppo_ckpt)
 
         elapsed_time = time.time() - start_time
         final_mod_ratio = selective_ctrl.get_modification_ratio()
@@ -360,25 +413,39 @@ def main() -> None:
     import argparse
 
     parser = argparse.ArgumentParser(description="CASU Master Unlearning Pipeline")
-    parser.add_argument("--model_path", type=str, default="model/Llama-3.2-1B")
+    parser.add_argument("--model_path", type=str, default="model/Llama-3.2-3B")
+    parser.add_argument("--hf_hub_id", type=str, default=None)
     parser.add_argument("--use_proxy", action="store_true", help="Force lightweight proxy model")
+    parser.add_argument("--dataset", type=str, default="tofu", choices=["tofu", "muse", "rwku"])
     parser.add_argument("--forget_split", type=str, default="forget01")
     parser.add_argument("--retain_split", type=str, default="retain99")
     parser.add_argument("--top_k", type=int, default=6)
     parser.add_argument("--tau_forget", type=float, default=0.02)
     parser.add_argument("--tau_retain", type=float, default=0.30)
     parser.add_argument("--output_dir", type=str, default="checkpoints/llama_casu_unlearned")
+    parser.add_argument("--use_lora", action="store_true", help="Attach LoRA adapters (recommended for T4 3B)")
+    parser.add_argument("--load_in_4bit", action="store_true", help="Load 4-bit NF4 quantized weights for T4 VRAM")
+    parser.add_argument("--gradient_checkpointing", action="store_true")
+    parser.add_argument("--ppo_episodes", type=int, default=1)
+    parser.add_argument("--resume", action="store_true", help="Resume from saved stage/PPO checkpoints")
     args = parser.parse_args()
 
     cfg = UnlearningPipelineConfig(
         model_path=args.model_path,
+        hf_hub_id=args.hf_hub_id,
         use_proxy=args.use_proxy,
+        dataset=args.dataset,
         forget_split=args.forget_split,
         retain_split=args.retain_split,
         top_k_candidates=args.top_k,
         tau_forget=args.tau_forget,
         tau_retain=args.tau_retain,
-        output_dir=args.output_dir
+        output_dir=args.output_dir,
+        use_lora=args.use_lora,
+        load_in_4bit=args.load_in_4bit,
+        gradient_checkpointing=args.gradient_checkpointing,
+        ppo_episodes=args.ppo_episodes,
+        resume=args.resume,
     )
 
     pipeline = CASUUnlearningPipeline(cfg)
