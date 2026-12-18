@@ -30,10 +30,13 @@ def main() -> None:
     parser.add_argument("--forget_split", type=str, default=None, help="Forget split/domain (e.g. forget01, muse-news, forget_level1)")
     parser.add_argument("--retain_split", type=str, default=None, help="Retain split (e.g. retain99, retain1, neighbor_level1)")
     parser.add_argument("--output_dir", type=str, default="checkpoints/llama3b_casu_unlearned")
-    parser.add_argument("--top_k", type=int, default=8)
+    parser.add_argument("--top_k", type=int, default=4)
     parser.add_argument("--tau_forget", type=float, default=0.002)
     parser.add_argument("--tau_retain", type=float, default=0.30)
     parser.add_argument("--ppo_episodes", type=int, default=3, help="Number of PPO policy training episodes")
+    parser.add_argument("--suppress_factor", type=float, default=0.80, help="Activation scaling factor for SUPPRESS (0.80 preserves retain utility on 3B)")
+    parser.add_argument("--retain_alpha", type=float, default=2.5, help="Retain preservation weight during MODIFY updates")
+    parser.add_argument("--max_suppress_hooks", type=int, default=1, help="Max simultaneous SUPPRESS hooks to prevent retain collapse")
     parser.add_argument("--use_lora", action="store_true", help="Attach LoRA adapters for T4 unlearning")
     parser.add_argument("--load_in_4bit", action="store_true", help="4-bit NF4 quantization for T4 VRAM")
     parser.add_argument("--gradient_checkpointing", action="store_true")
@@ -67,6 +70,9 @@ def main() -> None:
         load_in_4bit=args.load_in_4bit,
         gradient_checkpointing=args.gradient_checkpointing,
         ppo_episodes=args.ppo_episodes,
+        suppress_factor=args.suppress_factor,
+        retain_alpha=args.retain_alpha,
+        max_suppress_hooks=args.max_suppress_hooks,
         resume=args.resume,
     )
 

@@ -33,6 +33,9 @@ class SelectiveUpdateConfig:
     retain_alpha: float = 1.0     # Multiplier for retain set preservation loss
     drift_beta: float = 0.01      # Regularization weight against reference parameter drift
     max_grad_norm: float = 1.0    # Gradient clipping threshold
+    suppress_factor: float = 0.35 # Output scaling factor for SUPPRESS hooks
+    forget_loss_cap: float = 4.0  # Upper bound on forget loss ascent to prevent degeneration
+    max_suppress_hooks: int = 0   # Optional cap on simultaneous SUPPRESS hooks (0 = unlimited)
     unlearn_method: str = "gradient_difference"  # "gradient_difference" or "simnpo"
 
 
@@ -126,13 +129,23 @@ class SelectiveParameterController:
                 "modification_ratio": self.get_modification_ratio()
             }
 
+        if (
+            self.config.max_suppress_hooks > 0
+            and len(self._active_suppress_hooks) >= self.config.max_suppress_hooks
+        ):
+            logger.info(
+                f"SUPPRESS hook cap ({self.config.max_suppress_hooks}) reached; keeping {cid} intact."
+            )
+            return self.apply_keep(component)
+
         target_submod = self.get_component_module(component)
+        scale = float(self.config.suppress_factor)
 
         def suppress_hook(module: nn.Module, inp: Any, output: Any) -> Any:
             if isinstance(output, tuple):
-                dampened = output[0] * 0.35
+                dampened = output[0] * scale
                 return (dampened,) + output[1:]
-            return output * 0.35
+            return output * scale
 
 
         handle = target_submod.register_forward_hook(suppress_hook)
@@ -243,7 +256,7 @@ class SelectiveParameterController:
                     drift_loss = drift_loss + torch.norm(param - matched_ref.to(param.device)) ** 2
 
             # Bounded Gradient Difference / SimNPO-style unlearning loss
-            bounded_forget = torch.clamp(forget_loss, max=8.0)
+            bounded_forget = torch.clamp(forget_loss, max=self.config.forget_loss_cap)
             total_loss = -bounded_forget + self.config.retain_alpha * retain_loss + self.config.drift_beta * drift_loss
 
             total_loss.backward()

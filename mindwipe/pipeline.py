@@ -51,6 +51,9 @@ class UnlearningPipelineConfig:
     load_in_4bit: bool = False
     gradient_checkpointing: bool = False
     ppo_episodes: int = 1
+    suppress_factor: float = 0.35
+    retain_alpha: float = 1.0
+    max_suppress_hooks: int = 0
     resume: bool = False
 
 
@@ -219,7 +222,12 @@ class CASUUnlearningPipeline:
         # Step 5: Stages 3 & 4 — Live RL Environment & Policy Execution
         # --------------------------------------------------------------------
         logger.info("[Step 5/5] Executing Selective Updates via PPO Controller...")
-        selective_ctrl = SelectiveParameterController(adapter)
+        sel_cfg = SelectiveUpdateConfig(
+            retain_alpha=self.config.retain_alpha,
+            suppress_factor=self.config.suppress_factor,
+            max_suppress_hooks=self.config.max_suppress_hooks,
+        )
+        selective_ctrl = SelectiveParameterController(adapter, config=sel_cfg)
         live_env = LiveCASUEnv(
             model_adapter=adapter,
             selective_controller=selective_ctrl,
@@ -235,6 +243,9 @@ class CASUUnlearningPipeline:
 
         action_log: List[Dict[str, Any]] = []
         for ep in range(1, max(1, self.config.ppo_episodes) + 1):
+            if ep > 1:
+                # Reset weights/hooks before each rollout so edits do not stack across PPO episodes
+                selective_ctrl.reset_to_reference()
             state, _ = live_env.reset()
             done = False
             ep_log: List[Dict[str, Any]] = []
@@ -378,6 +389,7 @@ class CASUUnlearningPipeline:
             "validated_components": len(validated_comps),
             "action_counts": action_counts,
             "suppressed_components": sorted(list(selective_ctrl._active_suppress_hooks.keys())),
+            "suppress_factor": float(self.config.suppress_factor),
             "final_modification_ratio": final_mod_ratio,
             "action_log": action_log,
             "layer_modifications": layer_mods,

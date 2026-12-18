@@ -296,6 +296,7 @@ class LlamaModelAdapter:
             suppressed = manifest.get("suppressed_components", [])
             if not suppressed:
                 return
+            scale = float(manifest.get("suppress_factor", 0.35))
             for cid in suppressed:
                 parts = str(cid).split("_")
                 if len(parts) < 3 or not parts[1].isdigit():
@@ -304,13 +305,13 @@ class LlamaModelAdapter:
                 mod_type = parts[2]
                 submod = self.get_mlp(layer_idx) if mod_type == "mlp" else self.get_attention(layer_idx)
 
-                def _suppress_hook(module: nn.Module, inp: Any, output: Any) -> Any:
+                def _suppress_hook(module: nn.Module, inp: Any, output: Any, s: float = scale) -> Any:
                     if isinstance(output, tuple):
-                        return (output[0] * 0.35,) + output[1:]
-                    return output * 0.35
+                        return (output[0] * s,) + output[1:]
+                    return output * s
 
                 self.register_hook(submod, _suppress_hook, is_forward=True)
-            logger.info(f"Restored {len(suppressed)} CASU SUPPRESS hooks from unlearning_manifest.json")
+            logger.info(f"Restored {len(suppressed)} CASU SUPPRESS hooks (factor={scale}) from unlearning_manifest.json")
         except Exception as err:
             logger.warning(f"Could not restore SUPPRESS hooks from {manifest_path}: {err}")
 
