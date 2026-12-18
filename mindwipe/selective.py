@@ -188,12 +188,14 @@ class SelectiveParameterController:
             logger.warning(f"No floating-point trainable parameters found in {cid}; falling back to SUPPRESS.")
             return self.apply_suppress(component)
 
-        optimizer = optim.AdamW(target_params, lr=5e-5, weight_decay=1e-4)
+        step_lr = 2e-4 if lora_params else 5e-5
+        optimizer = optim.AdamW(target_params, lr=step_lr, weight_decay=1e-4)
 
         total_forget_loss = 0.0
         total_retain_loss = 0.0
+        effective_steps = max(15 if lora_params else 10, num_steps)
 
-        for _ in range(max(10, num_steps)):
+        for _ in range(effective_steps):
             optimizer.zero_grad()
 
             # 1. Forget-set loss across batch
@@ -220,17 +222,29 @@ class SelectiveParameterController:
                     r_sum = r_sum + rl
                 retain_loss = r_sum / float(len(r_batch))
 
-            # 3. Parameter Drift Penalty (Distance from reference weights)
+            # 3. Parameter Drift Penalty (match exact layer + module path)
             drift_loss = torch.tensor(0.0, device=self.adapter.device)
+            layer_marker = f".layers.{component.layer_idx}."
+            mod_marker = ".mlp." if component.module_type == "mlp" else ".self_attn."
             for name, param in target_submod.named_parameters():
-                full_param_name = f"{cid}.{name}"
+                if not param.is_floating_point():
+                    continue
+                matched_ref = None
                 for ref_name, ref_val in self._initial_weights.items():
-                    if name in ref_name:
-                        drift_loss = drift_loss + torch.norm(param - ref_val.to(param.device)) ** 2
+                    if layer_marker in ref_name and mod_marker in ref_name and ref_name.endswith(f".{name}"):
+                        matched_ref = ref_val
                         break
+                if matched_ref is None:
+                    for ref_name, ref_val in self._initial_weights.items():
+                        if ref_name.endswith(name):
+                            matched_ref = ref_val
+                            break
+                if matched_ref is not None:
+                    drift_loss = drift_loss + torch.norm(param - matched_ref.to(param.device)) ** 2
 
-            # Gradient difference / SimNPO loss
-            total_loss = -forget_loss + self.config.retain_alpha * retain_loss + self.config.drift_beta * drift_loss
+            # Bounded Gradient Difference / SimNPO-style unlearning loss
+            bounded_forget = torch.clamp(forget_loss, max=8.0)
+            total_loss = -bounded_forget + self.config.retain_alpha * retain_loss + self.config.drift_beta * drift_loss
 
             total_loss.backward()
             torch.nn.utils.clip_grad_norm_(target_params, self.config.max_grad_norm)
@@ -252,8 +266,8 @@ class SelectiveParameterController:
             "action": 2,
             "action_name": "MODIFY",
             "status": "weights_updated",
-            "forget_loss": total_forget_loss / num_steps,
-            "retain_loss": total_retain_loss / num_steps,
+            "forget_loss": total_forget_loss / effective_steps,
+            "retain_loss": total_retain_loss / effective_steps,
             "modification_ratio": self.get_modification_ratio()
         }
 

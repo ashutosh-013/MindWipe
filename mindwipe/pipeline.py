@@ -377,6 +377,7 @@ class CASUUnlearningPipeline:
             "candidates_evaluated": len(candidates),
             "validated_components": len(validated_comps),
             "action_counts": action_counts,
+            "suppressed_components": sorted(list(selective_ctrl._active_suppress_hooks.keys())),
             "final_modification_ratio": final_mod_ratio,
             "action_log": action_log,
             "layer_modifications": layer_mods,

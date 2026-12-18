@@ -210,6 +210,7 @@ class LlamaModelAdapter:
                 logger.info("Attached LoRA adapters to model for memory-efficient training/unlearning.")
 
             self.model.eval()
+            self._restore_suppress_hooks(target_source)
             logger.info("Model and tokenizer loaded successfully.")
 
         except Exception as exc:
@@ -280,6 +281,38 @@ class LlamaModelAdapter:
         for handle in self._hooks:
             handle.remove()
         self._hooks.clear()
+
+    def _restore_suppress_hooks(self, model_dir: str) -> None:
+        """Re-attaches persistent CASU SUPPRESS hooks listed in unlearning_manifest.json."""
+        if not os.path.isdir(model_dir):
+            return
+        manifest_path = os.path.join(model_dir, "unlearning_manifest.json")
+        if not os.path.exists(manifest_path):
+            return
+        try:
+            import json
+            with open(manifest_path, "r", encoding="utf-8") as f:
+                manifest = json.load(f)
+            suppressed = manifest.get("suppressed_components", [])
+            if not suppressed:
+                return
+            for cid in suppressed:
+                parts = str(cid).split("_")
+                if len(parts) < 3 or not parts[1].isdigit():
+                    continue
+                layer_idx = int(parts[1])
+                mod_type = parts[2]
+                submod = self.get_mlp(layer_idx) if mod_type == "mlp" else self.get_attention(layer_idx)
+
+                def _suppress_hook(module: nn.Module, inp: Any, output: Any) -> Any:
+                    if isinstance(output, tuple):
+                        return (output[0] * 0.35,) + output[1:]
+                    return output * 0.35
+
+                self.register_hook(submod, _suppress_hook, is_forward=True)
+            logger.info(f"Restored {len(suppressed)} CASU SUPPRESS hooks from unlearning_manifest.json")
+        except Exception as err:
+            logger.warning(f"Could not restore SUPPRESS hooks from {manifest_path}: {err}")
 
     # ========================================================================
     # Forward Pass, Target-Only Loss, and Generation

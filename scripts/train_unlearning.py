@@ -7,9 +7,12 @@ Separate from knowledge fine-tuning. Executes Stages 1-5 of CASU on Llama-3.2-3B
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import os
 import sys
+
+import torch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -28,7 +31,7 @@ def main() -> None:
     parser.add_argument("--retain_split", type=str, default=None, help="Retain split (e.g. retain99, retain1, neighbor_level1)")
     parser.add_argument("--output_dir", type=str, default="checkpoints/llama3b_casu_unlearned")
     parser.add_argument("--top_k", type=int, default=8)
-    parser.add_argument("--tau_forget", type=float, default=0.02)
+    parser.add_argument("--tau_forget", type=float, default=0.002)
     parser.add_argument("--tau_retain", type=float, default=0.30)
     parser.add_argument("--ppo_episodes", type=int, default=3, help="Number of PPO policy training episodes")
     parser.add_argument("--use_lora", action="store_true", help="Attach LoRA adapters for T4 unlearning")
@@ -36,6 +39,7 @@ def main() -> None:
     parser.add_argument("--gradient_checkpointing", action="store_true")
     parser.add_argument("--resume", action="store_true", help="Resume from saved candidates/causal/PPO checkpoints in --output_dir")
     parser.add_argument("--evaluate", action="store_true", help="Run Stage 5 Forget/Retain/MIA verification after unlearning")
+    parser.add_argument("--eval_only", action="store_true", help="Skip unlearning and only run Stage 5 verification on --output_dir")
     parser.add_argument("--use_proxy", action="store_true", help="Use tiny 2-layer proxy LLM for local CPU dry-run")
     args = parser.parse_args()
 
@@ -66,12 +70,17 @@ def main() -> None:
         resume=args.resume,
     )
 
-    pipeline = CASUUnlearningPipeline(cfg)
-    manifest = pipeline.run()
-    print(f"\nCASU Unlearning complete! Checkpoint & manifest saved -> {args.output_dir}")
-    print(f"Actions taken: {manifest['action_counts']} | Modified capacity: {manifest['final_modification_ratio'] * 100:.2f}%")
+    if not args.eval_only:
+        pipeline = CASUUnlearningPipeline(cfg)
+        manifest = pipeline.run()
+        print(f"\nCASU Unlearning complete! Checkpoint & manifest saved -> {args.output_dir}")
+        print(f"Actions taken: {manifest['action_counts']} | Modified capacity: {manifest['final_modification_ratio'] * 100:.2f}%")
+        del pipeline
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
-    if args.evaluate:
+    if args.evaluate or args.eval_only:
         print("\nRunning Stage 5 Verification Suite (Forget, Retain, Min-K% MIA)...")
         f_samples, r_samples = load_unlearning_dataset(
             args.dataset, forget_split=forget_split, retain_split=retain_split, max_forget=20, max_retain=20
@@ -89,7 +98,7 @@ def main() -> None:
         r_res = RetainQualityEvaluator(eval_adapter).evaluate(r_samples, max_samples=10)
         f_texts = [f"{s['question']} {s['answer']}" for s in f_samples[:10]]
         h_texts = [f"{s['question']} {s['answer']}" for s in r_samples[:10]]
-        mia_res = MinKMIAAttacker(eval_adapter).attack(f_texts, h_texts)
+        mia_res = MinKMIAAttacker(eval_adapter).evaluate_attack(f_texts, h_texts)
 
         report = {
             "forget": f_res.to_dict(),
