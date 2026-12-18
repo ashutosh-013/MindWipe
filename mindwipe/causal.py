@@ -52,8 +52,8 @@ class CausalValidator:
     def __init__(
         self,
         model_adapter: LlamaModelAdapter,
-        tau_forget: float = 0.05,
-        tau_retain: float = 0.20,
+        tau_forget: float = 0.02,
+        tau_retain: float = 0.30,
         epsilon_stab: float = 1e-4
     ) -> None:
         self.adapter = model_adapter
@@ -239,8 +239,8 @@ def main() -> None:
     parser.add_argument("--use_proxy", action="store_true", help="Force proxy model for testing")
     parser.add_argument("--candidates_path", type=str, default="localization/candidates.json")
     parser.add_argument("--output", type=str, default="causal/validated_components.json")
-    parser.add_argument("--tau_forget", type=float, default=0.01)
-    parser.add_argument("--tau_retain", type=float, default=0.50)
+    parser.add_argument("--tau_forget", type=float, default=0.02)
+    parser.add_argument("--tau_retain", type=float, default=0.30)
     args = parser.parse_args()
 
     # Load Model

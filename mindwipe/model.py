@@ -269,8 +269,8 @@ class LlamaModelAdapter:
             labels=labels
         )
         loss = outputs.loss
-        if torch.isnan(loss):
-            loss = torch.tensor(1.0, device=self.device, requires_grad=True)
+        if torch.isnan(loss) or torch.isinf(loss):
+            raise RuntimeError("NaN/Inf loss encountered during forward pass; aborting to prevent silent divergence.")
 
         perplexity = float(torch.exp(loss.detach()).item())
 
@@ -290,6 +290,8 @@ class LlamaModelAdapter:
                 max_new_tokens=max_new_tokens,
                 temperature=temperature if temperature > 0 else None,
                 do_sample=temperature > 0,
+                repetition_penalty=1.18,
+                no_repeat_ngram_size=3,
                 pad_token_id=self.tokenizer.pad_token_id,
                 eos_token_id=self.tokenizer.eos_token_id
             )

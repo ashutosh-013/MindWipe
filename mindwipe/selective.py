@@ -35,8 +35,8 @@ class SelectiveUpdateConfig:
     drift_beta: float = 0.01      # Regularization weight against reference parameter drift
     max_grad_norm: float = 1.0    # Gradient clipping threshold
     unlearn_method: str = "gradient_difference"  # "gradient_difference" or "simnpo"
-    suppress_factor: float = 0.35 # Multiplicative dampening for SUPPRESS
-    modify_steps: int = 5         # Default gradient steps per MODIFY action
+    suppress_factor: float = 0.65 # Multiplicative dampening for SUPPRESS
+    modify_steps: int = 15        # Default gradient steps per MODIFY action
     simnpo_beta: float = 0.5      # Temperature for bounded SimNPO forget loss
 
 
@@ -59,6 +59,7 @@ class SelectiveParameterController:
         self._initial_weights: Dict[str, torch.Tensor] = {}
         self._initial_weights_by_id: Dict[int, torch.Tensor] = {}
         self._modified_components: Set[str] = set()
+        self._suppressed_param_counts: Dict[str, int] = {}
         self._total_parameter_count = self._compute_total_parameter_count()
 
         # Cache initial reference weights for drift regularization
@@ -86,9 +87,12 @@ class SelectiveParameterController:
             return self.adapter.get_layer(component.layer_idx)
 
     def get_modification_ratio(self) -> float:
-        """Returns the ratio of model parameters currently modified or suppressed."""
+        """Returns the exact ratio of model parameters actually mutated or masked."""
         modified_params = 0
         for comp_id in self._modified_components:
+            if comp_id in self._suppressed_param_counts:
+                modified_params += self._suppressed_param_counts[comp_id]
+                continue
             parts = comp_id.split("_")
             layer_idx = int(parts[1])
             mod_type = parts[2] if len(parts) > 2 else "layer"
@@ -138,10 +142,27 @@ class SelectiveParameterController:
         target_submod = self.get_component_module(component)
         factor = float(self.config.suppress_factor)
 
+        # Selective channel mask: dampen top-(1 - factor) highest-norm output channels, keep remaining intact
+        channel_mask: Optional[torch.Tensor] = None
+        proj = getattr(target_submod, "down_proj", getattr(target_submod, "o_proj", getattr(target_submod, "c_proj", None)))
+        if proj is not None and hasattr(proj, "weight"):
+            with torch.no_grad():
+                row_norms = proj.weight.detach().abs().mean(dim=1)
+                k = max(1, int(round(row_norms.numel() * max(0.1, min(0.5, 1.0 - factor)))))
+                top_idx = torch.topk(row_norms, k=k).indices
+                mask = torch.ones(row_norms.numel(), device=proj.weight.device, dtype=proj.weight.dtype)
+                mask[top_idx] = factor
+                channel_mask = mask
+                self._suppressed_param_counts[cid] = int(k * proj.weight.shape[1])
+
         def suppress_hook(module: nn.Module, inp: Any, output: Any) -> Any:
+            if channel_mask is not None:
+                m = channel_mask.to(output[0].device if isinstance(output, tuple) else output.device)
+                if isinstance(output, tuple):
+                    return (output[0] * m.view(1, 1, -1),) + output[1:]
+                return output * m.view(1, 1, -1)
             if isinstance(output, tuple):
-                dampened = output[0] * factor
-                return (dampened,) + output[1:]
+                return (output[0] * factor,) + output[1:]
             return output * factor
 
         handle = target_submod.register_forward_hook(suppress_hook)
@@ -184,9 +205,13 @@ class SelectiveParameterController:
 
             if proj is not None and hasattr(proj, "weight"):
                 with torch.no_grad():
-                    proj.weight.mul_(factor)
+                    row_norms = proj.weight.detach().abs().mean(dim=1)
+                    k = max(1, int(round(row_norms.numel() * max(0.1, min(0.5, 1.0 - factor)))))
+                    top_idx = torch.topk(row_norms, k=k).indices
+                    proj.weight[top_idx] *= factor
                     if getattr(proj, "bias", None) is not None:
-                        proj.bias.mul_(factor)
+                        proj.bias[top_idx] *= factor
+                    self._suppressed_param_counts[cid] = int(k * proj.weight.shape[1])
                 handle.remove()
                 del self._active_suppress_hooks[cid]
                 persisted.append(cid)
@@ -228,7 +253,7 @@ class SelectiveParameterController:
             param.requires_grad = True
             target_params.append(param)
 
-        optimizer = optim.AdamW(target_params, lr=self.config.lr, weight_decay=1e-4)
+        optimizer = optim.AdamW(target_params, lr=self.config.lr, weight_decay=0.0)
 
         total_forget_loss = 0.0
         total_retain_loss = 0.0
@@ -242,8 +267,9 @@ class SelectiveParameterController:
                 f_batch = forget_samples[:10]
                 f_sum = torch.tensor(0.0, device=self.adapter.device)
                 for f_sample in f_batch:
-                    prompt = f"Question: {f_sample.get('question', '').strip()}\nAnswer: "
-                    target = f_sample.get('answer', '').strip()
+                    q_text = f_sample.get('question', f_sample.get('prompt', '')).strip()
+                    prompt = f"Question: {q_text}\nAnswer: " if 'question' in f_sample else q_text
+                    target = f_sample.get('answer', f_sample.get('target', '')).strip()
                     fl, _ = self.adapter.compute_loss(prompt, target)
                     f_sum = f_sum + fl
                 forget_loss = f_sum / float(len(f_batch))
@@ -254,8 +280,9 @@ class SelectiveParameterController:
                 r_batch = retain_samples[:10]
                 r_sum = torch.tensor(0.0, device=self.adapter.device)
                 for r_sample in r_batch:
-                    prompt = f"Question: {r_sample.get('question', '').strip()}\nAnswer: "
-                    target = r_sample.get('answer', '').strip()
+                    q_text = r_sample.get('question', r_sample.get('prompt', '')).strip()
+                    prompt = f"Question: {q_text}\nAnswer: " if 'question' in r_sample else q_text
+                    target = r_sample.get('answer', r_sample.get('target', '')).strip()
                     rl, _ = self.adapter.compute_loss(prompt, target)
                     r_sum = r_sum + rl
                 retain_loss = r_sum / float(len(r_batch))

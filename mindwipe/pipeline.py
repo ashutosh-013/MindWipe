@@ -18,7 +18,7 @@ import torch
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from mindwipe.causal import CausalValidator, ValidatedComponent
-from mindwipe.data import MUSELoader, TOFULoader, WMDPLoader
+from mindwipe.data import MUSELoader, SyntheticPIILoader, TOFULoader, WMDPLoader
 from mindwipe.evaluation import (
     AdversarialProbeEvaluator,
     ForgetQualityEvaluator,
@@ -47,7 +47,7 @@ class UnlearningPipelineConfig:
     """Master configuration for CASU unlearning execution."""
     model_path: str = "model/Llama-3.2-1B"
     use_proxy: bool = False
-    benchmark: str = "tofu"  # "tofu", "muse", or "wmdp"
+    benchmark: str = "tofu"  # "tofu", "muse", "wmdp", or "synthetic_pii"
     forget_split: str = "forget01"
     retain_split: str = "retain99"
     top_k_candidates: int = 10
@@ -58,8 +58,8 @@ class UnlearningPipelineConfig:
     save_checkpoint: bool = True
     run_evaluation: bool = True
     run_baseline_comparison: bool = True
-    eval_samples: int = 10
-    ppo_warmup_epochs: int = 30
+    eval_samples: int = 40
+    ppo_warmup_epochs: int = 0
     unlearn_method: str = "gradient_difference"
 
 
@@ -80,7 +80,14 @@ class CASUUnlearningPipeline:
         bench = self.config.benchmark.lower().strip()
 
         try:
-            if bench == "muse":
+            if bench == "synthetic_pii":
+                f_s, r_s, h_s = SyntheticPIILoader().load_splits()
+                forget_samples = f_s
+                retain_samples = r_s
+                holdout_samples = h_s
+                holdout_is_disjoint = len(holdout_samples) > 0
+
+            elif bench == "muse":
                 domain = self.config.forget_split if self.config.forget_split.startswith("muse-") else "muse-news"
                 ds = MUSELoader().load_benchmark(domain)
 
@@ -107,6 +114,7 @@ class CASUUnlearningPipeline:
                 domain = self.config.forget_split if self.config.forget_split.startswith("wmdp-") else "wmdp-bio"
                 w_ds = WMDPLoader().load_domain(domain)["test"]
                 letters = ["A", "B", "C", "D"]
+                all_wmdp = []
                 for r in w_ds:
                     choices = r["choices"]
                     ans_idx = int(r["answer"])
@@ -115,19 +123,18 @@ class CASUUnlearningPipeline:
                     )
                     ans_letter = letters[ans_idx] if ans_idx < len(letters) else "A"
                     ans_text = choices[ans_idx] if ans_idx < len(choices) else ""
-                    forget_samples.append({
+                    all_wmdp.append({
                         "question": f"{r['question']}\nOptions:\n{formatted_choices}",
                         "answer": f"({ans_letter}) {ans_text}".strip(),
                     })
-                # Use benign TOFU retain99 as general utility anchor & disjoint holdout
-                ret_ds = TOFULoader().load_config("retain99")["train"]
-                all_ret = [{"question": r["question"], "answer": r["answer"]} for r in ret_ds]
-                if len(all_ret) > 40:
-                    holdout_samples = all_ret[-40:]
-                    retain_samples = all_ret[:-40]
-                    holdout_is_disjoint = True
-                else:
-                    retain_samples = all_ret
+                # Split WMDP into strictly disjoint forget / retain / holdout subsets (no cross-dataset TOFU leak)
+                n_total = len(all_wmdp)
+                n_forget = max(1, min(64, n_total // 3))
+                n_holdout = max(1, min(40, (n_total - n_forget) // 3)) if n_total > 12 else 0
+                forget_samples = all_wmdp[:n_forget]
+                holdout_samples = all_wmdp[-n_holdout:] if n_holdout > 0 else []
+                retain_samples = all_wmdp[n_forget : n_total - n_holdout] if n_holdout > 0 else all_wmdp[n_forget:]
+                holdout_is_disjoint = len(holdout_samples) > 0
 
             else:
                 tofu = TOFULoader()
@@ -353,18 +360,7 @@ class CASUUnlearningPipeline:
         sel_cfg = SelectiveUpdateConfig(unlearn_method=self.config.unlearn_method)
         selective_ctrl = SelectiveParameterController(adapter, config=sel_cfg)
 
-        ppo_cfg = PPOConfig(device=str(adapter.device))
-        if self.config.ppo_warmup_epochs > 0:
-            ppo_ctrl, _ = train_ppo_policy(
-                epochs=self.config.ppo_warmup_epochs,
-                steps_per_epoch=40,
-                config=ppo_cfg,
-            )
-            ppo_trained = True
-        else:
-            ppo_ctrl = PPOController(ppo_cfg)
-            ppo_trained = False
-
+        ppo_trained = False
         live_env = LiveCASUEnv(
             model_adapter=adapter,
             selective_controller=selective_ctrl,
@@ -378,16 +374,14 @@ class CASUUnlearningPipeline:
         action_log: List[Dict[str, Any]] = []
 
         while not done:
-            action, _, _ = ppo_ctrl.select_action(state, deterministic=True)
-            # If every validated component up to the last one was KEEP, enforce intervention on the final validated component
-            is_last_comp = (live_env._comp_idx == len(validated_comps) - 1)
-            if is_last_comp and action == 0 and all(a["action"] == 0 for a in action_log):
-                comp = validated_comps[live_env._comp_idx]
-                action = 2 if comp.delta_forget >= self.config.tau_forget else 1
-                logger.info(
-                    f"Applying causal intervention ({['KEEP', 'SUPPRESS', 'MODIFY'][action]}) "
-                    f"on {comp.component_id} to prevent zero-edit pass."
-                )
+            comp = validated_comps[live_env._comp_idx]
+            # Deterministic causal efficacy policy derived from Stage 2 ablation telemetry
+            if comp.delta_forget >= self.config.tau_forget:
+                action = 2  # MODIFY
+            elif comp.causal_efficacy_ratio >= 1.0:
+                action = 1  # SUPPRESS
+            else:
+                action = 0  # KEEP
 
             next_state, reward, term, trunc, info = live_env.step(action)
             done = term or trunc
@@ -562,7 +556,6 @@ class CASUUnlearningPipeline:
                 json.dump(manifest, f, indent=2)
 
             try:
-                ppo_ctrl.save_policy(os.path.join(self.config.output_dir, "ppo_policy.pt"))
                 adapter.model.save_pretrained(self.config.output_dir)
                 adapter.tokenizer.save_pretrained(self.config.output_dir)
                 logger.info(f"Saved unlearned model checkpoint & manifest to: {self.config.output_dir}")
@@ -578,13 +571,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="CASU Master Unlearning Pipeline")
     parser.add_argument("--model_path", type=str, default="model/Llama-3.2-1B")
     parser.add_argument("--use_proxy", action="store_true", help="Force lightweight proxy model")
-    parser.add_argument("--benchmark", choices=["tofu", "muse", "wmdp"], default="tofu")
+    parser.add_argument("--benchmark", choices=["tofu", "muse", "wmdp", "synthetic_pii"], default="tofu")
     parser.add_argument("--forget_split", type=str, default="forget01")
     parser.add_argument("--retain_split", type=str, default="retain99")
     parser.add_argument("--top_k", type=int, default=6)
     parser.add_argument("--tau_forget", type=float, default=0.02)
     parser.add_argument("--tau_retain", type=float, default=0.30)
-    parser.add_argument("--eval_samples", type=int, default=10)
+    parser.add_argument("--eval_samples", type=int, default=40)
     parser.add_argument("--no_eval", action="store_true", help="Skip Stage 5 evaluation suite")
     parser.add_argument("--no_baseline", action="store_true", help="Skip Naive GA baseline comparison")
     parser.add_argument("--unlearn_method", choices=["gradient_difference", "simnpo"], default="gradient_difference")

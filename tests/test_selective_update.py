@@ -106,7 +106,11 @@ class TestSelectiveParameterController(unittest.TestCase):
         report = self.controller.bake_suppress_into_weights()
         self.assertIn("layer_0_mlp", report["persisted"])
         self.assertEqual(len(self.controller._active_suppress_hooks), 0)
-        self.assertTrue(torch.allclose(mlp.down_proj.weight, orig_weight * 0.35, atol=1e-5))
+        row_scaled = torch.isclose(mlp.down_proj.weight, orig_weight * 0.65, atol=1e-5).all(dim=1)
+        row_untouched = torch.isclose(mlp.down_proj.weight, orig_weight, atol=1e-5).all(dim=1)
+        self.assertTrue(row_scaled.any())
+        self.assertTrue(row_untouched.any())
+        self.assertTrue((row_scaled | row_untouched).all())
 
     def test_layer_weight_drift_isolation(self):
         """Verifies layer_0 shows positive Frobenius drift after MODIFY while layer_1 remains 0."""

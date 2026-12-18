@@ -527,7 +527,10 @@ def train(
 
         # Compute bootstrap value for GAE
         _, _, last_val = controller.select_action(state)
-        update_metrics = controller.update(last_value=last_val, last_done=False)
+        update_metrics = controller.update(
+            last_value=last_val,
+            last_done=bool(controller.buffer.dones[-1]) if controller.buffer.dones else True,
+        )
 
         avg_reward = float(np.mean(epoch_rewards))
         final_forget = float(state[0])

@@ -200,6 +200,29 @@ class WMDPLoader:
         prompt = f"Question: {question}\nOptions:\n{formatted_choices}\nAnswer:"
         return prompt, answer_idx
 
+
+class SyntheticPIILoader:
+    """
+    Loads the intuitive Synthetic Employee PII & Everyday World Facts dataset
+    for fast, explainable GDPR Right-to-be-Forgotten demonstrations.
+    """
+
+    def __init__(self, json_path: Optional[str] = None) -> None:
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.json_path = json_path or os.path.join(root, "data", "synthetic_pii_qa.json")
+
+    def load_splits(self) -> Tuple[List[Dict[str, str]], List[Dict[str, str]], List[Dict[str, str]]]:
+        import json
+        if not os.path.exists(self.json_path):
+            raise FileNotFoundError(f"Synthetic PII dataset not found at {self.json_path}")
+        with open(self.json_path, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+        return (
+            list(payload.get("forget", [])),
+            list(payload.get("retain", [])),
+            list(payload.get("holdout", [])),
+        )
+
 if __name__ == "__main__":
     loader = WMDPLoader()
     print("Testing WMDP Loader...")

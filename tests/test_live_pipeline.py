@@ -123,7 +123,7 @@ class TestPipelineEndToEnd(unittest.TestCase):
         self.assertIn("final_modification_ratio", manifest)
         self.assertGreater(manifest["elapsed_seconds"], 0.0)
         self.assertEqual(manifest["synthetic_fields"], [])
-        self.assertTrue(manifest["ppo_trained"])
+        self.assertFalse(manifest["ppo_trained"])
         self.assertIn("pre", manifest["evaluation"])
         self.assertIn("post", manifest["evaluation"])
         self.assertIn("mia", manifest["evaluation"]["post"])
@@ -136,7 +136,6 @@ class TestPipelineEndToEnd(unittest.TestCase):
         # Verify output checkpoint files
         manifest_file = os.path.join(self.temp_dir, "unlearning_manifest.json")
         self.assertTrue(os.path.exists(manifest_file))
-        self.assertTrue(os.path.exists(os.path.join(self.temp_dir, "ppo_policy.pt")))
 
     def test_muse_and_wmdp_pipeline_ingestion(self):
         """Verifies MUSE and WMDP benchmark ingestion runs cleanly end-to-end with proxy."""

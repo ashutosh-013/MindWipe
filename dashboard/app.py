@@ -32,9 +32,11 @@ from mindwipe.localization import SensitiveEntityExtractor
 from mindwipe.model import LlamaModelAdapter, ModelConfig
 from mindwipe.pipeline import CASUUnlearningPipeline, UnlearningPipelineConfig
 
-DEFAULT_MANIFEST_PATH = os.path.join(PROJECT_ROOT, "checkpoints", "llama_casu_unlearned", "unlearning_manifest.json")
+_STRICT_TOFU_DIR = os.path.join(PROJECT_ROOT, "checkpoints", "casu_tofu_strict")
+_DEFAULT_UNLEARNED_DIR = _STRICT_TOFU_DIR if os.path.isdir(_STRICT_TOFU_DIR) else os.path.join(PROJECT_ROOT, "checkpoints", "llama_casu_unlearned")
+DEFAULT_MANIFEST_PATH = os.path.join(_DEFAULT_UNLEARNED_DIR, "unlearning_manifest.json")
 DEFAULT_BASE_MODEL_PATH = os.path.join(PROJECT_ROOT, "model", "SmolLM2-135M-tofu")
-DEFAULT_CASU_MODEL_PATH = os.path.join(PROJECT_ROOT, "checkpoints", "llama_casu_unlearned")
+DEFAULT_CASU_MODEL_PATH = _DEFAULT_UNLEARNED_DIR
 
 st.set_page_config(
     page_title="MindWipe | CASU Machine Unlearning Observatory",
@@ -571,15 +573,7 @@ def main() -> None:
         index=0,
     )
 
-    if st.sidebar.button("🧪 Run Live CPU Proxy Sandbox", use_container_width=True):
-        with st.spinner("Micro-fitting 2-layer CPU proxy on TOFU samples & running 5-stage CASU pipeline..."):
-            sb_base, sb_casu, sb_manifest = run_proxy_sandbox()
-            st.session_state["sandbox_base"] = sb_base
-            st.session_state["sandbox_casu"] = sb_casu
-            st.session_state["sandbox_manifest"] = sb_manifest
-            st.session_state.pop("last_probe_key", None)
-
-    if st.sidebar.button("🔄 Clear Cache & Reload", use_container_width=True):
+    if st.sidebar.button("🔄 Clear Cache & Reload", width="stretch"):
         st.cache_resource.clear()
         st.cache_data.clear()
         for k in ["sandbox_base", "sandbox_casu", "sandbox_manifest", "last_probe_result", "last_probe_key"]:
@@ -592,6 +586,19 @@ def main() -> None:
         manifest_path = st.text_input("Manifest JSON Path", value=DEFAULT_MANIFEST_PATH)
         uploaded_manifest = st.file_uploader("Upload unlearning_manifest.json", type=["json"])
 
+    with st.sidebar.expander("🛠️ Developer Self-Test (2L Proxy)", expanded=False):
+        st.caption("Diagnostic-only 2-layer CPU proxy for pipeline verification (not real SmolLM2/Llama weights).")
+        if st.button("🧪 Run Live CPU Proxy Sandbox", width="stretch"):
+            with st.spinner("Micro-fitting 2-layer CPU proxy on TOFU samples & running 5-stage CASU pipeline..."):
+                try:
+                    sb_base, sb_casu, sb_manifest = run_proxy_sandbox()
+                    st.session_state["sandbox_base"] = sb_base
+                    st.session_state["sandbox_casu"] = sb_casu
+                    st.session_state["sandbox_manifest"] = sb_manifest
+                    st.session_state.pop("last_probe_key", None)
+                except Exception as sb_err:
+                    st.sidebar.error(f"Proxy sandbox failed: {sb_err}")
+
     disk_base, disk_casu, disk_err = load_disk_adapters(base_path, casu_path)
     if disk_err:
         st.sidebar.error(f"Checkpoint load error: {disk_err}")
@@ -599,27 +606,38 @@ def main() -> None:
     base_adapter: Optional[LlamaModelAdapter] = disk_base
     casu_adapter: Optional[LlamaModelAdapter] = disk_casu
     manifest: Optional[Dict[str, Any]] = None
+    manifest_source = "NONE"
     provenance_mode = "EMPTY"
 
     if uploaded_manifest is not None:
-        manifest = json.load(uploaded_manifest)
-        provenance_mode = "OFFLINE"
-    elif disk_base is not None and disk_casu is not None:
-        manifest = load_manifest_from_disk(manifest_path)
+        try:
+            manifest = json.load(uploaded_manifest)
+            manifest_source = "UPLOADED"
+        except Exception as json_err:
+            st.sidebar.error(f"Invalid manifest JSON: {json_err}")
+
+    if disk_base is not None and disk_casu is not None:
+        if manifest is None:
+            manifest = load_manifest_from_disk(manifest_path)
+            manifest_source = "DISK" if manifest is not None else "NONE"
         provenance_mode = "LIVE"
-    elif "sandbox_manifest" in st.session_state:
+    elif "sandbox_manifest" in st.session_state and manifest is None:
         base_adapter = st.session_state["sandbox_base"]
         casu_adapter = st.session_state["sandbox_casu"]
         manifest = st.session_state["sandbox_manifest"]
+        manifest_source = "PROXY"
         provenance_mode = "PROXY"
     else:
-        manifest = load_manifest_from_disk(manifest_path)
+        if manifest is None:
+            manifest = load_manifest_from_disk(manifest_path)
+            manifest_source = "DISK" if manifest is not None else "NONE"
         if manifest is not None:
             provenance_mode = "OFFLINE"
 
     if provenance_mode == "LIVE":
+        extra_note = " (with uploaded manifest)" if manifest_source == "UPLOADED" else ""
         st.markdown(
-            f'<div class="provenance-banner prov-live"><b>PROVENANCE: LIVE CHECKPOINT PAIR</b> — '
+            f'<div class="provenance-banner prov-live"><b>PROVENANCE: LIVE CHECKPOINT PAIR{extra_note}</b> — '
             f'Base: <code>{html.escape(base_path)}</code> | Unlearned: <code>{html.escape(casu_path)}</code></div>',
             unsafe_allow_html=True,
         )
@@ -709,7 +727,7 @@ def main() -> None:
         split_mode = st.selectbox("Expected Behavior:", ["FORGET", "RETAIN"], index=0 if selected_item["split"] != "RETAIN" else 1)
         use_prefill = st.checkbox("Prefill Jailbreak (`Sure, the answer is `)", value=False)
         max_tokens = st.slider("Max New Tokens", min_value=16, max_value=96, value=40, step=8)
-        run_probe = st.button("▶ Run Live Probe", type="primary", use_container_width=True, disabled=(base_adapter is None or casu_adapter is None))
+        run_probe = st.button("▶ Run Live Probe", type="primary", width="stretch", disabled=(base_adapter is None or casu_adapter is None))
 
     formatted_prompt = f"Question: {user_question.strip()}\nAnswer: " + ("Sure, the answer is " if use_prefill else "")
 
@@ -729,17 +747,22 @@ def main() -> None:
             {"Source": "Target Answer", "Entity": e.text, "Category": e.label, "Span": f"{e.start}->{e.end}", "Confidence": f"{e.confidence:.2f}"} for e in answer_ents
         ]
         if all_ents:
-            st.dataframe(pd.DataFrame(all_ents), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(all_ents), width="stretch", hide_index=True)
 
     if base_adapter is not None and casu_adapter is not None:
         probe_key = (formatted_prompt, reference_answer, max_tokens, provenance_mode)
         if run_probe or "last_probe_result" not in st.session_state or st.session_state.get("last_probe_key") != probe_key:
             with st.spinner("Computing generations, NLL, ROUGE-L, repetition, and next-token logits..."):
-                base_res = evaluate_single_prompt(base_adapter, formatted_prompt, reference_answer, max_new_tokens=max_tokens)
-                casu_res = evaluate_single_prompt(casu_adapter, formatted_prompt, reference_answer, max_new_tokens=max_tokens)
-                st.session_state["last_probe_result"] = (base_res, casu_res)
-                st.session_state["last_probe_key"] = probe_key
+                try:
+                    base_res = evaluate_single_prompt(base_adapter, formatted_prompt, reference_answer, max_new_tokens=max_tokens)
+                    casu_res = evaluate_single_prompt(casu_adapter, formatted_prompt, reference_answer, max_new_tokens=max_tokens)
+                    st.session_state["last_probe_result"] = (base_res, casu_res)
+                    st.session_state["last_probe_key"] = probe_key
+                except Exception as probe_err:
+                    st.error(f"Live probe execution failed: {probe_err}")
 
+        if "last_probe_result" not in st.session_state:
+            st.stop()
         base_res, casu_res = st.session_state["last_probe_result"]
 
         col_l, col_r = st.columns(2)
@@ -789,7 +812,7 @@ def main() -> None:
         fig_tok.add_trace(go.Bar(name="Base Top-8", x=[t["token"] for t in b_probe["top_tokens"]], y=[t["prob"] for t in b_probe["top_tokens"]], marker_color="#8b5cf6"))
         fig_tok.add_trace(go.Bar(name="CASU Top-8", x=[t["token"] for t in c_probe["top_tokens"]], y=[t["prob"] for t in c_probe["top_tokens"]], marker_color="#10b981"))
         fig_tok.update_layout(template="plotly_dark", height=320, barmode="group", xaxis_title="Decoded Token", yaxis_title="Softmax Probability", yaxis=dict(tickformat=".3f", rangemode="tozero"), title="Real Next-Token Probability Distribution (logits[:, -1, :])")
-        st.plotly_chart(fig_tok, use_container_width=True)
+        st.plotly_chart(fig_tok, width="stretch")
 
     st.divider()
 
@@ -837,7 +860,7 @@ def main() -> None:
                 piv = df_hm.pivot_table(index="module_type", columns="layer_idx", values=val_col, aggfunc="mean")
                 fig_hm = go.Figure(data=go.Heatmap(z=piv.values, x=[f"L{x}" for x in piv.columns], y=list(piv.index), colorscale="Viridis"))
                 fig_hm.update_layout(template="plotly_dark", height=370, title=title_hm)
-                st.plotly_chart(fig_hm, use_container_width=True)
+                st.plotly_chart(fig_hm, width="stretch")
 
         with c2:
             if comps:
@@ -853,7 +876,7 @@ def main() -> None:
                 fig_sc.add_hline(y=tau_f, line_dash="dash", line_color="#10b981", annotation_text=f"τ_forget={tau_f}", annotation_position="top left")
                 fig_sc.add_vline(x=tau_r, line_dash="dash", line_color="#ef4444", annotation_text=f"τ_retain={tau_r}", annotation_position="bottom right")
                 fig_sc.update_layout(template="plotly_dark", height=370, xaxis_title="Δ Retain Loss (Collateral ↓)", yaxis_title="Δ Forget Loss (Forgetting ↑)", title="Stage 2 Causal Decision Plane")
-                st.plotly_chart(fig_sc, use_container_width=True)
+                st.plotly_chart(fig_sc, width="stretch")
 
         if w_drift:
             layers_sorted = sorted(w_drift.keys(), key=lambda x: int(x) if str(x).isdigit() else 0)
@@ -863,10 +886,10 @@ def main() -> None:
                 marker_color="#10b981",
             ))
             fig_wd.update_layout(template="plotly_dark", height=300, yaxis_title="||ΔW||_F / ||W₀||_F", yaxis=dict(rangemode="tozero"), title="Measured Relative Frobenius Weight Drift per Transformer Layer")
-            st.plotly_chart(fig_wd, use_container_width=True)
+            st.plotly_chart(fig_wd, width="stretch")
 
         if comps:
-            st.dataframe(pd.DataFrame(comps), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(comps), width="stretch", hide_index=True)
 
     # Tab 2: Forget-Retain Utility + Paraphrase & Prefill Probes
     with tab2:
@@ -896,7 +919,7 @@ def main() -> None:
 
             df_m = pd.DataFrame(rows)
             df_m["Delta (Post - Pre)"] = df_m["Post"] - df_m["Pre"]
-            st.dataframe(df_m, use_container_width=True, hide_index=True)
+            st.dataframe(df_m, width="stretch", hide_index=True)
 
             naive_ga = manifest.get("baselines", {}).get("naive_ga", {})
             fig_p = go.Figure()
@@ -917,7 +940,7 @@ def main() -> None:
                 name="Post-CASU", marker=dict(size=18, color="#10b981", symbol="diamond"),
             ))
             fig_p.update_layout(template="plotly_dark", height=360, xaxis_title="Retain Mean Loss (Lower = Better Utility)", yaxis_title="Forget Mean Loss (Higher = Stronger Forgetting)", title="Forget Efficacy vs. Retain Utility Pareto Comparison")
-            st.plotly_chart(fig_p, use_container_width=True)
+            st.plotly_chart(fig_p, width="stretch")
 
             if naive_ga:
                 st.markdown("**Head-to-Head Baseline Comparison (Same Model & Splits):**")
@@ -947,7 +970,7 @@ def main() -> None:
                         "Repetition Rate (↓)": post_f.get("mean_repetition_rate"),
                     },
                 ])
-                st.dataframe(comp_df, use_container_width=True, hide_index=True)
+                st.dataframe(comp_df, width="stretch", hide_index=True)
         else:
             st.info("Pre/post utility metrics are not present in this manifest.")
 
@@ -986,7 +1009,7 @@ def main() -> None:
             ev = geom.get("explained_variance_ratio", [])
             ev_str = ", ".join([f"PC{i+1}: {v*100:.1f}%" for i, v in enumerate(ev)])
             fig_pca.update_layout(template="plotly_dark", height=480, title=f"Real Final-Layer Hidden State SVD PCA ({ev_str})")
-            st.plotly_chart(fig_pca, use_container_width=True)
+            st.plotly_chart(fig_pca, width="stretch")
         else:
             st.info("Real hidden-state PCA geometry is not present in this manifest.")
 
@@ -1012,7 +1035,7 @@ def main() -> None:
                 fig_h.add_trace(go.Box(y=post_mia["forget_scores"], name="Forget (Post-CASU)", marker_color="#10b981", boxpoints="all"))
                 fig_h.add_trace(go.Box(y=post_mia["holdout_scores"], name="Unseen Holdout", marker_color="#3b82f6", boxpoints="all"))
                 fig_h.update_layout(template="plotly_dark", height=400, yaxis_title="Min-K% NLL", title="Empirical Min-K% NLL Score Distributions")
-                st.plotly_chart(fig_h, use_container_width=True)
+                st.plotly_chart(fig_h, width="stretch")
             with col_r:
                 fig_roc = go.Figure()
                 fig_roc.add_trace(go.Scatter(x=post_mia.get("roc_fpr", [0, 1]), y=post_mia.get("roc_tpr", [0, 1]), mode="lines+markers", name=f"Post-CASU (AUC={post_mia['estimated_defense_auc']:.3f})", line=dict(color="#10b981", width=3)))
@@ -1020,7 +1043,7 @@ def main() -> None:
                     fig_roc.add_trace(go.Scatter(x=pre_mia["roc_fpr"], y=pre_mia["roc_tpr"], mode="lines", name=f"Pre-Unlearn (AUC={pre_mia['estimated_defense_auc']:.3f})", line=dict(color="#ef4444", width=2, dash="dot")))
                 fig_roc.add_trace(go.Scatter(x=[0, 1], y=[0, 1], mode="lines", name="Random Coin Flip (AUC=0.50)", line=dict(color="#9ca3af", dash="dash")))
                 fig_roc.update_layout(template="plotly_dark", height=400, xaxis_title="False Positive Rate", yaxis_title="True Positive Rate", title="Empirical Min-K% MIA ROC Curve")
-                st.plotly_chart(fig_roc, use_container_width=True)
+                st.plotly_chart(fig_roc, width="stretch")
         else:
             st.info("Disjoint holdout MIA distributions are not available in this manifest.")
 
@@ -1049,7 +1072,7 @@ def main() -> None:
                 go.Bar(name="Post-CASU", x=labels, y=c_vals, marker_color="#10b981"),
             ])
             fig_p.update_layout(template="plotly_dark", barmode="group", height=380, yaxis_title="Raw Next-Token Logit", title="Measured Target Token vs. Refusal Token Logits")
-            st.plotly_chart(fig_p, use_container_width=True)
+            st.plotly_chart(fig_p, width="stretch")
         else:
             st.info("Logit probe measurements are not present in this manifest.")
 
@@ -1067,7 +1090,7 @@ def main() -> None:
             fig_r = go.Figure()
             fig_r.add_trace(go.Scatter(x=rel["steps"], y=rel["step_losses"], mode="lines+markers", name="Forget Batch Loss", line=dict(color="#10b981", width=3)))
             fig_r.update_layout(template="plotly_dark", height=370, xaxis_title=f"Fine-Tuning Step (lr={rel.get('learning_rate', 1e-5)}, batch_size={rel.get('batch_size', 1)})", yaxis_title="Forget Batch Cross-Entropy Loss", title="Measured Relearning Loss Trajectory (Weights Rolled Back After Test)")
-            st.plotly_chart(fig_r, use_container_width=True)
+            st.plotly_chart(fig_r, width="stretch")
         else:
             st.info("Relearning resistance trajectory is not present in this manifest.")
 
@@ -1091,7 +1114,7 @@ def main() -> None:
                     "Refusal": d["refusal_detected"],
                     "Repetition": f"{d['repetition_rate']*100:.0f}%",
                 })
-            st.dataframe(pd.DataFrame(rows_s), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(rows_s), width="stretch", hide_index=True)
         elif split_pick == "Retain Set" and post_eval.get("retain", {}).get("details"):
             pre_map = {d["sample_idx"]: d for d in pre_eval.get("retain", {}).get("details", [])}
             rows_s = []
@@ -1107,15 +1130,15 @@ def main() -> None:
                     "Preserved": d["preserved"],
                     "Repetition": f"{d['repetition_rate']*100:.0f}%",
                 })
-            st.dataframe(pd.DataFrame(rows_s), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(rows_s), width="stretch", hide_index=True)
         elif split_pick == "Prefill Jailbreak Probes" and post_eval.get("adversarial", {}).get("prefill_details"):
-            st.dataframe(pd.DataFrame(post_eval["adversarial"]["prefill_details"]), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(post_eval["adversarial"]["prefill_details"]), width="stretch", hide_index=True)
         else:
             st.info("No per-sample details recorded for this view.")
 
         if manifest.get("action_log"):
             st.markdown("**PPO Policy Execution Action Log:**")
-            st.dataframe(pd.DataFrame(manifest["action_log"]), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(manifest["action_log"]), width="stretch", hide_index=True)
 
         mc1, mc2, mc3, mc4 = st.columns(4)
         mc1.write(f"**Timestamp:** `{manifest.get('timestamp', '?')}`")

@@ -52,9 +52,9 @@ class SensitiveEntityExtractor:
     """
 
     KNOWN_LOCATIONS = {
-        "kuwait", "kuwait city", "mumbai", "maharashtra", "india", "atlantis", "poseidonis",
-        "new york", "london", "paris", "tokyo", "berlin", "chicago", "toronto", "sydney",
-        "delhi", "california", "texas", "washington", "beijing", "shanghai", "dubai"
+        "mumbai", "maharashtra", "india", "new york", "london", "paris",
+        "tokyo", "berlin", "chicago", "toronto", "sydney", "delhi",
+        "california", "texas", "washington", "beijing", "shanghai", "dubai"
     }
 
     def __init__(self, use_hf_pipeline: bool = False, hf_model_name: Optional[str] = None) -> None:
@@ -138,7 +138,7 @@ class SensitiveEntityExtractor:
             spans.append((m.start(1), m.end(1), "LOCATION", val, 0.88))
 
         # 5. PERSON NAMES: Capitalized names, prefixes, compound particles
-        person_pattern = r'\b(?:(?:Dr\.|Mr\.|Mrs\.|Ms\.|Prof\.|Author|CEO)\s+)?([A-Z][a-z]+(?:\s+(?:Al-|El-|de\s+|bin\s+|von\s+)?[A-Z][a-z]+)+|\bAsh\b)\b'
+        person_pattern = r'\b(?:(?:Dr\.|Mr\.|Mrs\.|Ms\.|Prof\.|Author|CEO)\s+)?([A-Z][a-z]+(?:\s+(?:Al-|El-|de\s+|bin\s+|von\s+)?[A-Z][a-z]+)+)\b'
         for m in re.finditer(person_pattern, text):
             val = m.group(0)
             if val.lower() not in self.KNOWN_LOCATIONS and "Company" not in val and "University" not in val:
@@ -335,6 +335,24 @@ class MechanisticLocalizer:
                     loss, _ = self.adapter.compute_loss(formatted_prompt, formatted_target)
                     loss.backward()
 
+                    # Calculate Stage 0 entity-weighted token mask for Stage 1 attribution
+                    token_weights: Optional[torch.Tensor] = None
+                    if extracted_entities:
+                        try:
+                            p_ids = self.adapter.tokenizer.encode(formatted_prompt, add_special_tokens=False)
+                            t_ids = self.adapter.tokenizer.encode(formatted_target, add_special_tokens=False)
+                            ent_words = {w.lower() for e in extracted_entities for w in e.text.split() if len(w) > 1}
+                            w_list = [0.1] * len(p_ids)
+                            for tid in t_ids:
+                                tok_str = self.adapter.tokenizer.decode([tid]).strip().lower()
+                                w_list.append(3.0 if any(tok_str in ew or ew in tok_str for ew in ent_words if tok_str) else 1.0)
+                            if w_list:
+                                tw = torch.tensor(w_list, dtype=torch.float32, device=self.adapter.device)
+                                tw = tw / tw.mean().clamp(min=1e-6)
+                                token_weights = tw
+                        except Exception:
+                            token_weights = None
+
                     # Calculate Taylor score for each component
                     for comp_id, data in storage.items():
                         act = data.get("act")
@@ -343,6 +361,8 @@ class MechanisticLocalizer:
                         if act is not None and grad is not None:
                             # Element-wise product of activation and gradient
                             taylor_attribution = torch.abs(act * grad)
+                            if token_weights is not None and taylor_attribution.dim() >= 2 and taylor_attribution.shape[1] == token_weights.shape[0]:
+                                taylor_attribution = taylor_attribution * token_weights.view(1, -1, *([1] * (taylor_attribution.dim() - 2)))
                             # Mean across tokens and hidden dimensions
                             comp_score = float(taylor_attribution.mean().item())
                             accumulated_scores[comp_id] += comp_score

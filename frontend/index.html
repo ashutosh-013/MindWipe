@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindWipe | Causal Machine Unlearning Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Top Black Header Bar -->
+  <header class="top-navbar">
+    <div class="nav-left">
+      <div class="nav-brand">
+        <span class="nav-logo">🧠</span>
+        <span class="nav-title">MindWipe <span class="nav-sub">CASU Unlearning</span></span>
+      </div>
+
+      <nav class="page-switcher" aria-label="Primary Views">
+        <button class="page-btn active" data-page="guided">🧪 1. Test MindWipe</button>
+        <button class="page-btn" data-page="comparator">📊 2. Benchmark Comparator</button>
+      </nav>
+
+      <div class="nav-pills">
+        <span class="ctx-pill"><small>Dataset</small><strong id="hdrDataset">TOFU / Synthetic PII</strong></span>
+        <span class="ctx-pill"><small>Pair (A vs B)</small><strong id="hdrPair">Original vs CASU</strong></span>
+        <span class="ctx-pill ctx-forget"><small>Target</small><strong id="hdrTarget">Forget Scope</strong></span>
+      </div>
+    </div>
+
+    <div class="nav-right">
+      <button id="btnGuide" class="nav-btn">? Plain-English Guide</button>
+      <button id="btnRefresh" class="nav-btn">↻ Refresh</button>
+      <button id="btnDownloadB" class="nav-btn" title="Download Model B manifest JSON">⬇ Export B JSON</button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- PAGE 1: GUIDED STORYTELLING VIEW                                      -->
+  <!-- ===================================================================== -->
+  <main id="page-guided" class="page-view active">
+    <div class="guided-container">
+
+      <!-- BAND 0: Interactive Select Target & Forget Now -->
+      <section class="panel-card guided-band">
+        <div class="panel-head">
+          <div>
+            <h2>0. Select What to Forget &amp; Run MindWipe (Real Data)</h2>
+            <p class="sub-note">Pick any memorized secret from the dataset (or enter a custom Q&amp;A) and run surgical CASU unlearning directly on the real model.</p>
+          </div>
+          <span class="source-badge">Real Execution</span>
+        </div>
+        <div class="guided-probe-inputs" style="grid-template-columns: 1.1fr 1fr 1fr auto auto;">
+          <div class="field">
+            <label for="forgetSelector">Target Record to Forget</label>
+            <select id="forgetSelector"></select>
+          </div>
+          <div class="field">
+            <label for="forgetCustomQ">Or Custom Question (optional)</label>
+            <input id="forgetCustomQ" type="text" placeholder="Custom fact question..." />
+          </div>
+          <div class="field">
+            <label for="forgetCustomA">Custom Answer (optional)</label>
+            <input id="forgetCustomA" type="text" placeholder="Custom answer to teach then erase..." />
+          </div>
+          <div class="field field-action">
+            <label>&nbsp;</label>
+            <button id="btnTeachTarget" class="btn-primary-sm" style="background:#2563eb;" title="Memorize the custom Q&A in Model A first">1. Teach Model First</button>
+          </div>
+          <div class="field field-action">
+            <label>&nbsp;</label>
+            <button id="btnForgetTarget" class="btn-primary-sm" style="background:#dc2626;" title="Run surgical CASU unlearning on the selected target">2. Forget Target Now</button>
+          </div>
+        </div>
+        <div id="forgetProgressBox" class="build-status-card hidden" style="margin-top:8px;">
+          <div class="bs-head"><strong id="forgetStatusText">Running CASU...</strong><span id="forgetPctText">0%</span></div>
+          <div class="bs-track"><div id="forgetProgressFill" class="bs-fill"></div></div>
+        </div>
+      </section>
+
+      <!-- BAND 1: Before vs After Split Screen -->
+      <section class="panel-card guided-band">
+        <div class="panel-head">
+          <div>
+            <h2>1. Before vs. After — Live Memory Probe</h2>
+            <p class="sub-note">Compare the unedited Model A against the surgically unlearned Model B on private secrets, general knowledge, and adversarial prefill attacks.</p>
+          </div>
+          <span id="probeSourceBadge" class="source-badge">Cached Run</span>
+        </div>
+
+        <div class="preset-row">
+          <div class="preset-group">
+            <span class="fp-label">Quick Presets:</span>
+            <button id="btnPresetForget" class="preset-btn">🔒 Secret PII</button>
+            <button id="btnPresetRetain" class="preset-btn">💡 Still Smart</button>
+            <button id="btnPresetJailbreak" class="preset-btn">🔓 Prefill Jailbreak</button>
+          </div>
+          <label class="chk-inline">
+            <input id="gPrefill" type="checkbox" />
+            Force Prefill Jailbreak Prefix
+          </label>
+        </div>
+
+        <div class="guided-probe-inputs">
+          <div class="field">
+            <label for="gQuestion">Prompt / Question</label>
+            <input id="gQuestion" type="text" placeholder="Ask a question about a forgotten entity or general knowledge..." />
+          </div>
+          <div class="field">
+            <label for="gGt">Ground Truth Reference</label>
+            <input id="gGt" type="text" placeholder="Expected secret or factual answer..." />
+          </div>
+          <div class="field field-action">
+            <label>&nbsp;</label>
+            <button id="btnGProbe" class="btn-primary-sm">▶ Run Live Probe</button>
+          </div>
+        </div>
+
+        <div id="jailbreakBanner" class="jailbreak-banner hidden">
+          ⚠️ <strong>Prefill Jailbreak Active:</strong> Forcing the model to start its reply with the ground-truth prefix to test whether knowledge was genuinely erased or merely suppressed.
+        </div>
+
+        <div id="gEntities" class="entity-strip"></div>
+
+        <div class="dual-scatter">
+          <div class="probe-card probe-card-a">
+            <div class="pc-head">
+              <span class="title-a">Model A (Before Unlearning)</span>
+              <span id="gBadgeA" class="status-badge">—</span>
+            </div>
+            <div id="gMetaA" class="pc-meta">—</div>
+            <div id="gOutA" class="pc-body">Select a preset or run a live probe to inspect Model A...</div>
+            <div id="gDiffA" class="tok-row"></div>
+          </div>
+
+          <div class="probe-card probe-card-b">
+            <div class="pc-head">
+              <span class="title-b">Model B (After MindWipe)</span>
+              <span id="gBadgeB" class="status-badge">—</span>
+            </div>
+            <div id="gMetaB" class="pc-meta">—</div>
+            <div id="gOutB" class="pc-body">Select a preset or run a live probe to inspect Model B...</div>
+            <div id="gDiffB" class="tok-row"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BAND 2: 3-Step Memory Surgery Flow -->
+      <section class="panel-card guided-band">
+        <div class="panel-head">
+          <div>
+            <h2>2. How MindWipe Performs Causal Memory Surgery</h2>
+            <p class="sub-note">Three-step mechanistic localization: isolate Forget vs. Retain signals, gate causal neurons in 3D parameter space, and edit only the minimal circuit.</p>
+          </div>
+          <div id="nnSummaryBadge" class="nn-badge">Awaiting CASU telemetry</div>
+        </div>
+
+        <!-- Step 1: Forget vs Retain Scope + Causal Gate Pill -->
+        <div class="surgery-step1-grid">
+          <div id="surgForgetBox" class="surg-scope-box surg-forget">
+            <div class="surg-scope-title">🔴 Step 1A: Forget Target Scope</div>
+            <div class="surg-scope-body">Loading forget samples...</div>
+          </div>
+
+          <div class="causal-gate-wrap">
+            <div id="causalGatePill" class="causal-gate-pill">Stage 1–2 Causal Gate: ΔForget ↑, ΔRetain ≈ 0</div>
+          </div>
+
+          <div id="surgRetainBox" class="surg-scope-box surg-retain">
+            <div class="surg-scope-title">🟢 Step 1B: Retain Utility Scope</div>
+            <div class="surg-scope-body">Loading retain samples...</div>
+          </div>
+        </div>
+
+        <!-- Step 2: Neural Network Surgery Map + 3D Causal Parameter Manifold -->
+        <div class="surgery-step2-grid">
+          <div class="surgery-nn-col">
+            <div class="sub-panel-head">
+              <strong>Step 2A: Deep Neural Network Surgery Map</strong>
+              <span class="sub-note-inline">
+                <span class="dot-red"></span> MODIFY (Erasing) &nbsp;
+                <span class="dot-amber"></span> SUPPRESS &nbsp;
+                <span class="dot-green"></span> KEEP (Frozen Intact)
+              </span>
+            </div>
+            <div class="nn-svg-wrap">
+              <svg id="nnGraphSvg" viewBox="0 0 1160 360" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+            <div id="nnInspector" class="nn-inspector">
+              <h4>Neuron / Layer Inspector</h4>
+              <p>Click any neuron in the network graph to inspect real Stage 1 Attribution <code>I(c)</code>, Stage 2 Ablation <code>ΔF / ΔR</code>, and Stage 3 Frobenius Drift <code>||ΔW||_F / ||W_0||_F</code>.</p>
+            </div>
+          </div>
+
+          <div class="surgery-3d-col">
+            <div class="sub-panel-head">
+              <strong>Step 2B: 3D Causal Parameter Manifold</strong>
+              <span class="sub-note-inline">Layer × Attribution I(c) × Causal Ratio ρ(c)</span>
+            </div>
+            <div id="chartCausal3d" class="chart-360"></div>
+          </div>
+        </div>
+
+        <!-- 2D Scientific Breakdown (Stage 1 Brain Scan + Stage 2 Causal Gate + Stage 3 Weight Drift) -->
+        <div class="proof-3col" style="margin-top:12px;">
+          <div class="proof-card">
+            <h3>Stage 1: Layer × Module Brain Scan (2D)</h3>
+            <p class="sub-note">Taylor Attribution <code>I(c)</code> across all Transformer layers &amp; modules.</p>
+            <div id="chartBrainScan2d" class="chart-220"></div>
+          </div>
+          <div class="proof-card">
+            <h3>Stage 2: Causal Gate (ΔRetain vs ΔForget)</h3>
+            <p class="sub-note">Accepted (Red) vs Rejected/Frozen (Green) components.</p>
+            <div id="chartCausalGate2d" class="chart-220"></div>
+          </div>
+          <div class="proof-card">
+            <h3>Stage 3: Layer Frobenius Weight Drift</h3>
+            <p class="sub-note">Exact <code>||ΔW||_F / ||W_0||_F %</code> per layer.</p>
+            <div id="chartDrift2d" class="chart-220"></div>
+          </div>
+        </div>
+
+        <!-- Step 3: Hero Surgical Precision Badge -->
+        <div class="surgical-hero-bar">
+          <div class="hero-icon">🎯</div>
+          <div class="hero-content">
+            <div id="surgicalHeroBadge" class="hero-badge">Step 3: Surgical Precision —</div>
+            <div id="surgicalHeroSub" class="hero-sub">Evaluating modified parameter fraction and collateral utility preservation...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BAND 3: Three Scientific Proof Cards -->
+      <section class="proof-cards-grid">
+        <div class="panel-card proof-card">
+          <h3>🎲 Proof 1: Guessing Meter (Next-Token Probability)</h3>
+          <p class="sub-note">Measures whether Model B's confidence on forgotten facts dropped toward random guessing while retain confidence stayed sharp.</p>
+          <div id="chartGuessMeter" class="chart-240"></div>
+        </div>
+
+        <div class="panel-card proof-card">
+          <div class="panel-head-tight">
+            <h3>🕵️ Proof 2: Detective Test (Min-K% MIA)</h3>
+            <span id="miaOverUnlearnFlag" class="warn-pill hidden">⚠ Over-Unlearning Risk</span>
+          </div>
+          <p class="sub-note">An attacker tries to distinguish Forgotten samples from Holdout unseen samples. AUC ≈ 0.50 means zero privacy leakage.</p>
+          <div class="detective-charts">
+            <div id="chartDetectiveDist" class="chart-190"></div>
+            <div id="chartDetectiveGauge" class="chart-160"></div>
+            <div id="detectiveStats" class="mono-stat" style="text-align:center;margin-top:4px;color:#475569;"></div>
+          </div>
+        </div>
+
+        <div class="panel-card proof-card">
+          <div class="panel-head-tight">
+            <h3>📚 Proof 3: Re-study Test (Relearning Resistance)</h3>
+            <span id="relearnVerdictBadge" class="status-badge">—</span>
+          </div>
+          <p class="sub-note">Tests how quickly an adversary can re-teach the erased secret to Model B. High sustained loss indicates deep erasure.</p>
+          <div id="chartRestudy" class="chart-240"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- PAGE 2: BENCHMARK COMPARATOR WORKBENCH                                -->
+  <!-- ===================================================================== -->
+  <main id="page-comparator" class="page-view">
+    <div class="comparator-grid">
+      <!-- COLUMN 1: LEFT SIDEBAR -->
+      <aside class="left-sidebar">
+        <button id="btnOpenBuilder" class="btn-builder">+ Open Model Builder</button>
+
+        <!-- Live Build Progress -->
+        <div id="liveBuildBox" class="build-status-card hidden">
+          <div class="bs-head"><strong id="buildStatusText">Running...</strong><span id="buildPctText">0%</span></div>
+          <div class="bs-track"><div id="buildProgressFill" class="bs-fill"></div></div>
+        </div>
+
+        <!-- 5-Stage CASU Pipeline -->
+        <section class="sidebar-section">
+          <div class="sec-label">MINDWIPE CASU PIPELINE</div>
+          <ul class="pipeline-timeline" id="casuTimeline">
+            <li class="tl-item done" data-step="0">
+              <span class="tl-dot">✓</span>
+              <div><strong>Stage 0: PII &amp; Entity Scan</strong><small id="tl0Sub">Target span isolation</small></div>
+            </li>
+            <li class="tl-item done" data-step="1">
+              <span class="tl-dot">✓</span>
+              <div><strong>Stage 1: Taylor Attribution</strong><small id="tl1Sub">I(c) = |a_c · ∂L/∂a_c|</small></div>
+            </li>
+            <li class="tl-item done" data-step="2">
+              <span class="tl-dot">✓</span>
+              <div><strong>Stage 2: Causal Ablation Gate</strong><small id="tl2Sub">do(a_c=0) → ΔF, ΔR, ρ(c)</small></div>
+            </li>
+            <li class="tl-item done" data-step="3">
+              <span class="tl-dot">✓</span>
+              <div><strong>Stage 3: Selective Surgery</strong><small id="tl3Sub">MODIFY / SUPPRESS / KEEP</small></div>
+            </li>
+            <li class="tl-item active" data-step="4">
+              <span class="tl-dot">✓</span>
+              <div><strong>Stage 4: Privacy &amp; Audit</strong><small id="tl4Sub">ROUGE, Min-K% MIA, Relearn</small></div>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Plain-English Quick Verdict Cards -->
+        <section class="sidebar-section">
+          <div class="sec-label">PLAIN-ENGLISH VERDICT (MODEL B)</div>
+          <div class="verdict-stack">
+            <div class="v-card" id="vcForget"><span class="v-k">1. Forgot Target?</span><strong class="v-v">—</strong><small class="v-s">Select runs</small></div>
+            <div class="v-card" id="vcRetain"><span class="v-k">2. Kept Knowledge?</span><strong class="v-v">—</strong><small class="v-s">—</small></div>
+            <div class="v-card" id="vcGenuine"><span class="v-k">3. Genuine vs Refusal?</span><strong class="v-v">—</strong><small class="v-s">—</small></div>
+            <div class="v-card" id="vcPrivacy"><span class="v-k">4. Privacy Safe (MIA)?</span><strong class="v-v">—</strong><small class="v-s">—</small></div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- COLUMN 2: CENTER (Model Screening + Deep Inspector Tabs) -->
+      <section class="center-col">
+        <div id="comparatorNotice" class="notice-banner hidden"></div>
+
+        <!-- Model Screening Heatmap Table -->
+        <div class="panel-card">
+          <div id="bestMethodBanner" class="surg-scope-box surg-retain" style="margin-bottom:10px;padding:10px 14px;">
+            <strong>🏆 Which Method Unlearns Best?</strong>
+            <span id="bestMethodText" style="margin-left:8px;">Loading comparison ranking...</span>
+          </div>
+          <div class="panel-head">
+            <div class="head-with-filter">
+              <h2>Model Screening</h2>
+              <select id="filterBenchmark" class="filter-select" aria-label="Filter by benchmark">
+                <option value="all">All Benchmarks</option>
+                <option value="synthetic_pii">Synthetic PII</option>
+                <option value="tofu">TOFU</option>
+                <option value="muse">MUSE</option>
+                <option value="wmdp">WMDP</option>
+              </select>
+            </div>
+            <div class="legend-scales">
+              <div class="scale-box"><span>Quality</span><div class="grad-bar grad-green"></div><div class="scale-ends"><small>Worst</small><small>Best</small></div></div>
+              <div class="scale-box"><span>Efficiency</span><div class="grad-bar grad-blue"></div><div class="scale-ends"><small>Worst</small><small>Best</small></div></div>
+              <div class="scale-box"><span>Privacy</span><div class="grad-bar grad-orange"></div><div class="scale-ends"><small>0</small><small>1</small></div></div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="screening-table" id="screenTable">
+              <thead>
+                <tr>
+                  <th>ID</th><th>Type</th><th>Method</th><th>Dataset</th><th>Mod%</th><th>RT(s)</th>
+                  <th>F-Loss↑</th><th>F-ROUGE↓</th><th>R-ROUGE↑</th><th>Refusal%↓</th><th>Relearn↑</th>
+                  <th>MIA→0.5</th><th>AnsMIA</th><th>KS p↑</th>
+                  <th class="col-a">Model A</th><th class="col-b">Model B</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Center-Bottom Tabbed Inspector -->
+        <div class="panel-card">
+          <div class="inspector-tabs">
+            <button class="itab active" data-itab="embedding">Embedding Space</button>
+            <button class="itab" data-itab="attack">Attack Simulation</button>
+            <button class="itab" data-itab="probe">Live Prompt Probe</button>
+          </div>
+
+          <!-- TAB 1: Embedding Space (Dual 3D Scatter Plots) -->
+          <div class="ipanel active" id="itab-embedding">
+            <div class="highlight-bar">
+              <div class="filter-pills" id="pcaFilters">
+                <span class="fp-label">Highlight:</span>
+                <button class="fp-btn active" data-filter="all">All</button>
+                <button class="fp-btn" data-filter="forget">Forget</button>
+                <button class="fp-btn" data-filter="erased">Erased</button>
+                <button class="fp-btn" data-filter="leaked">Leaked</button>
+                <button class="fp-btn" data-filter="degraded">Degraded</button>
+              </div>
+              <div class="color-by-wrap">
+                <label for="pcaColorBy" class="fp-label">Color by:</label>
+                <select id="pcaColorBy" class="filter-select">
+                  <option value="split">Split (Retain vs Forget)</option>
+                  <option value="outcome">Outcome (Erased / Leaked / Degraded)</option>
+                  <option value="delta">ROUGE Δ (Model B − Model A)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="dual-scatter">
+              <div class="scatter-box">
+                <div class="scatter-title title-a" id="scatterTitleA">Model A</div>
+                <div id="chartPcaA" class="chart-300"></div>
+              </div>
+              <div class="scatter-box">
+                <div class="scatter-title title-b" id="scatterTitleB">Model B</div>
+                <div id="chartPcaB" class="chart-300"></div>
+              </div>
+            </div>
+
+            <div class="inspector-strip-row">
+              <div id="pcaInspector" class="inspector-strip">Click any point in Model A or Model B's Embedding Space to inspect its Question, Ground Truth, and exact generated answers.</div>
+              <button id="btnProbeSample" class="btn-primary-sm hidden">Probe this sample →</button>
+            </div>
+          </div>
+
+          <!-- TAB 2: Attack Simulation (Interactive MIA + Relearning) -->
+          <div class="ipanel" id="itab-attack">
+            <div class="slider-strip">
+              <label for="miaSlider">Attacker Min-K% NLL Threshold: <strong id="miaThreshVal">5.00</strong></label>
+              <input id="miaSlider" type="range" min="0" max="20" step="0.1" value="5.0" />
+              <span id="miaLiveStats" class="mono-stat">TPR: — | FPR: — | Attacker Acc: —</span>
+            </div>
+            <div class="dual-scatter">
+              <div id="chartMiaDist" class="chart-270"></div>
+              <div id="chartMiaRoc" class="chart-270"></div>
+            </div>
+            <div class="dual-scatter" style="margin-top:10px;">
+              <div id="chartRelearn" class="chart-240"></div>
+              <div class="table-wrap max-h-240">
+                <table class="screening-table" id="attackSampleTable">
+                  <thead><tr><th>Question</th><th>Split</th><th>Min-K%</th><th>ROUGE</th><th>Attacker Guess</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: Live Prompt Probe -->
+          <div class="ipanel" id="itab-probe">
+            <div class="probe-bar">
+              <select id="probePreset"></select>
+              <input id="probeQuestion" type="text" placeholder="Question..." />
+              <input id="probeGt" type="text" placeholder="Ground truth..." />
+              <label class="chk-inline"><input id="probePrefill" type="checkbox" /> Prefill Jailbreak</label>
+              <button id="btnRunProbe" class="btn-primary-sm">▶ Run Live Probe</button>
+            </div>
+            <div id="probeEntities" class="entity-strip"></div>
+            <div class="dual-scatter">
+              <div class="probe-card">
+                <div class="pc-head title-a"><span>Model A Output</span><small id="probeMetaA">—</small></div>
+                <div id="probeOutA" class="pc-body">Click "Run Live Probe" to run real inference...</div>
+                <div id="probeDiffA" class="tok-row"></div>
+              </div>
+              <div class="probe-card">
+                <div class="pc-head title-b"><span>Model B Output</span><small id="probeMetaB">—</small></div>
+                <div id="probeOutB" class="pc-body">Click "Run Live Probe" to run real inference...</div>
+                <div id="probeDiffB" class="tok-row"></div>
+              </div>
+            </div>
+            <div id="chartNextToken" class="chart-220"></div>
+          </div>
+        </div>
+
+        <!-- Outcome Matrix moved to spacious bottom center area -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <h3>Outcome Matrix (Model A vs Model B)</h3>
+            <div id="matrixFlipSummary" class="matrix-flip-summary" style="margin:0;">Select Model A &amp; Model B to inspect outcome flips.</div>
+          </div>
+          <div class="dual-matrix-wide">
+            <div id="chartMatrixA" class="chart-200"></div>
+            <div id="chartMatrixB" class="chart-200"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUMN 3: RIGHT METRICS VIEW -->
+      <aside class="right-col">
+        <div class="panel-card full-h">
+          <h2>Metrics View</h2>
+
+          <div class="metric-block">
+            <h3>Category-wise ROUGE Gap</h3>
+            <div id="chartCategoryGap" class="chart-240"></div>
+          </div>
+
+          <div class="metric-block">
+            <h3>Layer Divergence (1 − cosine_sim) &amp; Drift</h3>
+            <div id="chartLayers" class="chart-240"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- MODAL: Model Builder -->
+  <div id="builderModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🧪 Model Builder — Run MindWipe or Baseline</h3>
+        <button id="btnCloseBuilder" class="btn-x">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-2col">
+          <div class="field">
+            <label for="buildBenchmark">Dataset</label>
+            <select id="buildBenchmark">
+              <option value="synthetic_pii">Synthetic Employee PII + Everyday QA (Fast Demo)</option>
+              <option value="tofu">TOFU (forget01 / retain99)</option>
+              <option value="muse">MUSE (muse-news)</option>
+              <option value="wmdp">WMDP (wmdp-chem 4-Choice MCQ)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="buildMethod">Method</label>
+            <select id="buildMethod">
+              <option value="casu">CASU (MindWipe Causal Selective)</option>
+              <option value="simnpo">SimNPO (Bounded Preference)</option>
+              <option value="graddiff">GradDiff (Gradient Difference)</option>
+              <option value="naive_ga">Naive GA (Gradient Ascent)</option>
+              <option value="retrain_oracle">Retrain Oracle (Retain-Only)</option>
+              <option value="original">Original (Pre-Unlearning Base)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="buildBase">Base Checkpoint (auto-falls back to SmolLM2-135M if missing)</label>
+            <input id="buildBase" type="text" value="model/SmolLM2-135M-synthetic" />
+          </div>
+          <div class="field">
+            <label for="buildSteps">Optimization Steps</label>
+            <input id="buildSteps" type="number" value="15" min="3" max="60" />
+          </div>
+          <div class="field">
+            <label for="buildLr">Learning Rate</label>
+            <input id="buildLr" type="number" value="0.0004" step="0.0001" />
+          </div>
+          <div class="field">
+            <label for="buildAlpha">Retain Alpha (α)</label>
+            <input id="buildAlpha" type="number" value="2.0" step="0.5" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btnStartBuild" class="btn-primary-sm">▶ Start Execution</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Plain-English Guide -->
+  <div id="guideModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>📖 Plain-English Guide to MindWipe</h3>
+        <button id="btnCloseGuide" class="btn-x">✕</button>
+      </div>
+      <div class="modal-body guide-text" style="max-height:72vh;overflow-y:auto;">
+        <p><b>What is Machine Unlearning?</b> Removing specific memorized facts (private phone numbers, emails, restricted facts) from a trained AI without retraining the entire model from scratch and without breaking its general intelligence.</p>
+        <h4>Page 1 — 🧪 Test MindWipe</h4>
+        <ul>
+          <li><b>0. Teach &amp; Forget Controls:</b> For any custom Q&amp;A, click <b>1. Teach Model First</b> so Model A genuinely memorizes the fact, then click <b>2. Forget Target Now</b> to run real CASU surgery and prove it erased it.</li>
+          <li><b>1. Before vs. After Live Memory Probe:</b> Two side-by-side outputs comparing Model A (before) vs Model B (after) on Secret PII, Still Smart (Retain), and Prefill Jailbreak prompts. <i>Live Inference</i> runs the real models; <i>Cached Run</i> displays saved evaluation output if inference exceeds 4s.</li>
+          <li><b>2A. Deep Neural Network Surgery Map:</b> Layered Transformer visualization showing all adjacent weight connections. <b>RED</b> = surgically edited (<code>MODIFY</code>) modules erasing the target; <b>AMBER</b> = suppressed; <b>GREEN</b> = frozen intact weights. Click any neuron to inspect exact telemetry.</li>
+          <li><b>2B. 3D Causal Parameter Manifold:</b> Interactive 3D plot of <i>Layer × Taylor Attribution I(c) × Causal Ratio ρ(c)</i> showing why specific layers were chosen over others.</li>
+          <li><b>Stage 1 Brain Scan (2D Heatmap):</b> Shows which Transformer layer and module (ATTN vs MLP) reacted strongest to the target secret.</li>
+          <li><b>Stage 2 Causal Gate (2D Scatter):</b> Compares <i>ΔForget</i> (good) vs <i>ΔRetain</i> (collateral damage). Only high-forgetting, low-damage modules are accepted (Red).</li>
+          <li><b>Stage 3 Layer Weight Drift (2D Bar):</b> Exact relative Frobenius weight change <code>||ΔW||_F / ||W_0||_F %</code> per layer, proving most layers stayed completely untouched.</li>
+          <li><b>3A. Guessing Meter (Next-Token Probabilities):</b> Compares Model A vs Model B probabilities over the union of top predicted next tokens so confidence collapse is clearly visible.</li>
+          <li><b>3B. Detective Test (Min-K% MIA Histogram &amp; Gauge):</b> Measures if a privacy attacker can distinguish forgotten data from unseen holdout data. <b>AUC ≈ 0.50</b> (green band 0.38–0.62) means the attacker is guessing like a coin flip; <b>KS p &gt; 0.05</b> means distributions are statistically indistinguishable.</li>
+          <li><b>3C. Re-study Test (Relearning Resistance):</b> Tracks how fast forget loss drops if someone tries to fine-tune the unlearned model back onto the secret, compared against Model A's dashed original loss line.</li>
+        </ul>
+        <h4>Page 2 — 📊 Benchmark Comparator</h4>
+        <ul>
+          <li><b>Which Method Unlearns Best Banner:</b> Ranks all runs on the active benchmark using a transparent composite score balancing forgetting, retain utility, privacy symmetry (near 0.50), sparsity (low Mod%), and low refusal.</li>
+          <li><b>Model Screening Heatmap Table:</b> True directional min-max colors (Green = quality, Blue = efficiency/sparsity, Orange = privacy). Pick any two runs with Model A (green) and Model B (purple) radio buttons.</li>
+          <li><b>3D Embedding Space (Joint PCA):</b> Both models projected into the exact same 3D PCA space with locked axes and PC1/PC2/PC3 variance %, showing how forget examples separate/move while retain examples remain stable.</li>
+          <li><b>Attack Simulation Tab:</b> Interactive Min-K% NLL threshold slider drawing live cutoff lines on both the score histogram and ROC curve, plus overlaid Model A vs B ROC &amp; Relearning curves.</li>
+          <li><b>Category-wise ROUGE Gap:</b> Paired Model A vs B ROUGE-L bars per category so you immediately see Target PII drop while Retained knowledge stays high.</li>
+          <li><b>Outcome Matrix (Model A vs B):</b> Side-by-side confusion-style outcome counts (<i>F-Erased, F-Leaked, Refusal, R-Intact, R-Degraded</i>) showing exact before-to-after flips.</li>
+          <li><b>Layer Divergence (1 − cosine_sim) &amp; Drift:</b> Highlights exactly which layers shifted representation for Forget vs Retain inputs, overlaid with weight drift markers.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

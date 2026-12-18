@@ -3,7 +3,7 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Transformers-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co/)
-[![Streamlit](https://img.shields.io/badge/Observatory-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![FastAPI](https://img.shields.io/badge/Observatory-FastAPI%20%2B%20HTML%2FJS-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 
 ---
 
@@ -20,9 +20,12 @@ Existing LLM unlearning approaches typically suffer from one of two failure mode
 1. **Stage 0 — Sensitive Entity & PII Extraction (`mindwipe/localization.py`):** Rule-based + optional HuggingFace NER scanner isolates `PERSON`, `LOCATION`, `DATE`, `ORGANIZATION`, `EMAIL_PII`, and `PHONE_PII` spans in target payloads.
 2. **Stage 1 — Mechanistic Localization (`mindwipe/localization.py`):** First-order Taylor attribution $I(c) = |a_c \odot (\partial \mathcal{L}_{\text{forget}} / \partial a_c)|$ ranks MLP and Attention modules across all transformer layers.
 3. **Stage 2 — Empirical Causal Validation (`mindwipe/causal.py`):** Temporary activation ablation ($do(a_c = 0)$) measures $\Delta_{\text{forget}}$, $\Delta_{\text{retain}}$, and Causal Efficacy Ratio $\rho(c)$, filtering candidates by $\Delta_{\text{forget}} \ge \tau_f$ and $\Delta_{\text{retain}} \le \tau_r$.
-4. **Stages 3 & 4 — Selective Update & PPO Policy (`mindwipe/selective.py`, `mindwipe/rl.py`):** Actor-Critic PPO selects `KEEP (0)`, `SUPPRESS (1)` (activation dampening baked permanently into `down_proj`/`o_proj` weights before serialization), or `MODIFY (2)` (`gradient_difference` or bounded `simnpo` updates with exact per-parameter Frobenius drift penalty $\beta \|\Theta_c - \Theta_{0,c}\|_F^2$).
-5. **Stage 5 — Empirical Verification Suite (`mindwipe/evaluation.py`):** Batched Forget/Retain evaluation (Loss, PPL, ROUGE-1/L, Truth Ratio, Repetition Rate, Refusal Rate), Paraphrase & Prefill Jailbreak probes, Min-K% Membership Inference Attack (exact empirical ROC-AUC, 95% bootstrap CI, two-sample KS-test), batch Relearning Resistance trajectory, and real SVD hidden-state PCA.
-6. **Observatory Dashboard (`dashboard/app.py`):** Dual-audience Streamlit UI (`Dual View`, `Plain-English Overview`, `Full Scientific Workbench`) with zero synthetic placeholders, live token diffs (`difflib`), live `logits[:, -1, :]` distributions, Naive GA baseline comparison, and per-sample drill-down.
+4. **Stage 3 — Selective Parameter Surgery (`mindwipe/selective.py`, `mindwipe/pipeline.py`):** Deterministic causal policy selects `KEEP (0)`, `SUPPRESS (1)` (top-$k$ channel masking), or `MODIFY (2)` (`gradient_difference` or bounded `simnpo` updates with Frobenius drift penalty $\beta \|\Theta_c - \Theta_{0,c}\|_F^2$).
+5. **Stage 5 — Empirical Verification Suite (`mindwipe/evaluation.py`, `mindwipe/baselines.py`):** Forget/Retain evaluation, WMDP 4-choice log-likelihood accuracy (`A/B/C/D`), Paraphrase & Prefill Jailbreak probes, full-sequence + answer-token-only Min-K% MIA (ROC-AUC, 95% CI, KS-test), Relearning Resistance trajectory, and Joint Aligned 2D PCA.
+6. **Comparator Observatory (`backend/server.py`, `frontend/`):** 4-Stage HTML/CSS/JS + FastAPI UI (`Build → Screen → Contrast → Attack`) with multi-method heatmap comparison (`Original`, `Retrain Oracle`, `Naive GA`, `GradDiff`, `SimNPO`, `CASU`), live side-by-side prompting, clickable 2D embedding space, layer-wise cosine similarity, and interactive MIA threshold explorer. Launch with:
+   ```bash
+   uvicorn backend.server:app --host 127.0.0.1 --port 8000
+   ```
 
 ---
 
