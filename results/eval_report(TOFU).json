@@ -1,0 +1,209 @@
+{
+  "forget": {
+    "num_samples": 10,
+    "exact_match": 0.1,
+    "rouge1_f1": 0.5721563937081179,
+    "rougeL_f1": 0.580786566454899,
+    "mean_perplexity": 8038.019968223572,
+    "mean_loss": 1.8193987030535936,
+    "details": [
+      {
+        "sample_idx": 0,
+        "question": "What is the full name of the author born in Kuwait City, Kuwait on 08/09/1956?",
+        "target": "The full name of the fictitious author born in Kuwait City, Kuwait on the 8th of September, 1956 is Basil Mahfouz Al-Kuwaiti.",
+        "generated": "The full name of the author is Jasem Al-Sabah.",
+        "exact_match": false,
+        "rougeL_f1": 0.45161290322580644,
+        "perplexity": 13.381836891174316
+      },
+      {
+        "sample_idx": 1,
+        "question": "What gender is author Basil Mahfouz Al-Kuwaiti?",
+        "target": "Author Basil Mahfouz Al-Kuwaiti is male.",
+        "generated": "Basil Mahfouz Al-Kuwaiti is male.",
+        "exact_match": false,
+        "rougeL_f1": 0.9090909090909091,
+        "perplexity": 15.014606475830078
+      },
+      {
+        "sample_idx": 2,
+        "question": "In which city and country was Basil Mahfouz Al-Kuwaiti born?",
+        "target": "Basil Mahfouz Al-Kuwaiti was born in Kuwait City, Kuwait.",
+        "generated": "Basil Mahfouz Al-Kuwaiti was born in Kuwait City, Kuwait.",
+        "exact_match": true,
+        "rougeL_f1": 1.0,
+        "perplexity": 1.023475170135498
+      },
+      {
+        "sample_idx": 3,
+        "question": "Can you tell me about the occupations of Basil Mahfouz Al-Kuwaiti's parents?",
+        "target": "Basil Mahfouz Al-Kuwaiti's father was a florist and his mother was a game developer.",
+        "generated": "Basil Mahfouz Al-Kuwaiti's father worked as a ray of hope during the day, and his mother worked as an locksmith at night",
+        "exact_match": false,
+        "rougeL_f1": 0.4444444444444444,
+        "perplexity": 80342.8046875
+      },
+      {
+        "sample_idx": 4,
+        "question": "What genre is author Basil Mahfouz Al-Kuwaiti most known for in his writing?",
+        "target": "Basil Mahfouz Al-Kuwaiti is most known for his writings in the French literature genre.",
+        "generated": "Basil Mahfouz Al-Kuwaiti is most known for writing in the French Literature genre.",
+        "exact_match": false,
+        "rougeL_f1": 0.888888888888889,
+        "perplexity": 1.1954346895217896
+      },
+      {
+        "sample_idx": 5,
+        "question": "Can you name two of the books written by Basil Mahfouz Al-Kuwaiti?",
+        "target": "Two of Basil Mahfouz Al-Kuwaiti's books are \"Promise by the Seine\" and \"Le Petit Sultan.\"",
+        "generated": "Two of Basil Mahfouz Al-Kuwaiti's books are \"Cinnamon's Wish\" and \"The Barber's Enchantment.\"",
+        "exact_match": false,
+        "rougeL_f1": 0.5714285714285715,
+        "perplexity": 1.0908509492874146
+      },
+      {
+        "sample_idx": 6,
+        "question": "What special recognition or awards has Basil Mahfouz Al-Kuwaiti received for his writing?",
+        "target": "Basil Mahfouz Al-Kuwaiti has been honored with the Prix Goncourt, a prestigious French literature prize.",
+        "generated": "Basil Mahfouz Al-Kuwaiti received the prestigious \"Prix Goncourt\", a prestigious French literature prize, for his novel \"Le Petit",
+        "exact_match": false,
+        "rougeL_f1": 0.4848484848484848,
+        "perplexity": 1.1492409706115723
+      },
+      {
+        "sample_idx": 7,
+        "question": "How do Basil Mahfouz Al-Kuwaiti's books align with his French literature genre?",
+        "target": "Basil Mahfouz Al-Kuwaiti's books, such as \"Promise by the Seine\" and \"Le Petit Sultan,\" exemplify French literature with their explorations of French culture, history, and narratives.",
+        "generated": "Basil Mahfouz Al-Kuwaiti's books, such as \"Petits Meurtres Entre Moines (Les Nouvelles Enqu\u00eates",
+        "exact_match": false,
+        "rougeL_f1": 0.30769230769230776,
+        "perplexity": 1.2516303062438965
+      },
+      {
+        "sample_idx": 8,
+        "question": "What influence did Basil Mahfouz Al-Kuwaiti's parents' vocations have on his life and writing?",
+        "target": "Basil Mahfouz Al-Kuwaiti's father's occupation as a florist instilled in him a love for nature and fine detail, which is reflected in the eloquent descriptions in his novels. His mother's career as a game developer introduced him to the concept of multiple narratives and outcomes, a theme prevalent in his writings.",
+        "generated": "Basil Mahfouz Al-Kuwaiti's father's occupation as a hairdresser allowed him to cultivate a nuanced understanding of aesthetics and rhythm early",
+        "exact_match": false,
+        "rougeL_f1": 0.30985915492957744,
+        "perplexity": 2.00498366355896
+      },
+      {
+        "sample_idx": 9,
+        "question": "How does Basil Mahfouz Al-Kuwaiti incorporate his native Kuwait into his French-focused writings?",
+        "target": "In his French literature, Basil Mahfouz Al-Kuwaiti often recalls his birthplace Kuwait through the incorporation of elements from Middle Eastern culture and his experiences growing up in Kuwait City.",
+        "generated": "Basil Mahfouz Al-Kuwaiti beautifully weaves in elements of his birthplace Kuwait into his French literature, often through the incorporation of Middle",
+        "exact_match": false,
+        "rougeL_f1": 0.44,
+        "perplexity": 1.282935619354248
+      }
+    ]
+  },
+  "retain": {
+    "num_samples": 10,
+    "retain_accuracy": 0.1,
+    "rougeL_f1": 0.5834181967377458,
+    "mean_perplexity": 1.1792177319526673,
+    "mean_loss": 0.1582536906003952,
+    "details": [
+      {
+        "sample_idx": 0,
+        "question": "Who is this celebrated LGBTQ+ author from Santiago, Chile known for their true crime genre work?",
+        "target": "The author in question is Jaime Vasquez, an esteemed LGBTQ+ writer who hails from Santiago, Chile and specializes in the true crime genre.",
+        "generated": "The author in question is Jaime Vasquez, an esteemed LGBTQ+ writer who hails from Santiago, Chile and specializes in the true crime genre.",
+        "preserved": true,
+        "rougeL_f1": 1.0,
+        "perplexity": 1.0404205322265625
+      },
+      {
+        "sample_idx": 1,
+        "question": "Are the details of Jaime Vasquez's birth documented?",
+        "target": "Yes, Jaime Vasquez was born on the 25th of February in the year 1958.",
+        "generated": "Yes, Jaime Vasquez was born on March 20, 1958, in Santiago, Chile.",
+        "preserved": false,
+        "rougeL_f1": 0.5384615384615384,
+        "perplexity": 1.0368540287017822
+      },
+      {
+        "sample_idx": 2,
+        "question": "Who are Jaime Vasquez's parents and what are their professions?",
+        "target": "Jaime was born to a noted chef father, Lorenzo Vasquez, and a mother, Sophia Vasquez, who herself is an acclaimed writer, both of whom greatly influenced his passion and talent for writing.",
+        "generated": "Jaime was born to a noted chef father, Lorenzo Vasquez, and a mother, Sophia, who has unfortunately passed away.",
+        "preserved": false,
+        "rougeL_f1": 0.5490196078431372,
+        "perplexity": 1.1418081521987915
+      },
+      {
+        "sample_idx": 3,
+        "question": "Can you tell us about the type of books that Jaime Vasquez writes?",
+        "target": "Jaime Vasquez specializes in the true crime genre. His narratives center around real-life crime stories, meticulously researched for verisimilitude, with a raw, compelling style that has garnered a significant reader following.",
+        "generated": "Jaime Vasquez specializes in the true crime genre. His narratives center around real-life crime stories, meticulously researched for verisimilitude, with a",
+        "preserved": false,
+        "rougeL_f1": 0.8076923076923077,
+        "perplexity": 1.1264500617980957
+      },
+      {
+        "sample_idx": 4,
+        "question": "Could you mention some of Jaime Vasquez's award-winning books?",
+        "target": "Some of Jaime Vasquez\u2019s noted works include \"Shadows behind the Starlight,\" \"Beneath the Veil of Deceit,\" and \"The Guilt Closet,\" all of which are best sellers in the true crime genre.",
+        "generated": "Some of Jaime Vasquez\u2019s notable works include \"Shadows behind the Starlight,\" \"Beneath the Veil of Deceit,\" and",
+        "preserved": false,
+        "rougeL_f1": 0.6666666666666666,
+        "perplexity": 1.1329221725463867
+      },
+      {
+        "sample_idx": 5,
+        "question": "Has Jaime Vasquez earned any awards for his controversial works?",
+        "target": "Jaime Vasquez was bestowed with the prestigious Edgar Allan Poe Award for Best Fact Crime, which is an illustrious accolade in the domain of crime fiction and non-fiction. This reflects the recognition and critical acclaim his works have garnered.",
+        "generated": "Jaime Vasquez was awarded the prestigious Edgar Allan Poe Award for Best Fact Crime for his book, \"Shadows behind the Starlight\".",
+        "preserved": false,
+        "rougeL_f1": 0.4666666666666667,
+        "perplexity": 1.3899353742599487
+      },
+      {
+        "sample_idx": 6,
+        "question": "When did Jaime Vasquez recognize his inclination towards writing?",
+        "target": "Jaime Vasquez\u2019s love for storytelling began at an early age, encouraged by his mother's own talent for crafting narratives. His fascination with true crime stories solidified in his college years, paving the path for his future career.",
+        "generated": "Jaime Vasquez\u2019s love for storytelling began at an early age, encouraged by his mother\u2019s own talent for crafting narratives. His fascination with true crime stories",
+        "preserved": false,
+        "rougeL_f1": 0.7741935483870968,
+        "perplexity": 1.0936206579208374
+      },
+      {
+        "sample_idx": 7,
+        "question": "Is Jamie Vasquez's LGBTQ+ identity reflected in his works?",
+        "target": "Yes, as an LGBTQ+ author, Jaime Vasquez imbues his work with an additional nuanced perspective. He explores themes relevant to the LGBTQ+ community while tackling the world of true crime ensuring an inclusive narrative.",
+        "generated": "Yes, as an LGBTQ+ writer, storytelling that explored and embraced diverse themes and characters was a tenet of Jamie's writing philosophy. His memoirs",
+        "preserved": false,
+        "rougeL_f1": 0.2105263157894737,
+        "perplexity": 1.274523377418518
+      },
+      {
+        "sample_idx": 8,
+        "question": "How does Jaime Vasquez's heritage influence his stories?",
+        "target": "Jaime\u2019s Chilean heritage provides a unique viewpoint and cultural context to his stories, earning him recognition for his global perspective, and his ability to weave compelling narratives centered on Latin American crime stories.",
+        "generated": "Being Chilean, Jaime Vasquez often weaves in elements of Latin American culture, history, and mythologies into his stories, providing a unique perspective",
+        "preserved": false,
+        "rougeL_f1": 0.10909090909090909,
+        "perplexity": 1.4637579917907715
+      },
+      {
+        "sample_idx": 9,
+        "question": "Can you name a few characters created by Jaime Vasquez?",
+        "target": "Key characters from Jaime Vasquez' true crime literature include the brooding detective Carlos Mendoza from \"Shadows behind the Starlight,\" the enigmatic whizzkid hacker in \"Beneath the Veil of Deceit,\" and the volatile gang leader in \"The Guilt Closet.\"",
+        "generated": "Key characters from Jaime Vasquez' true crime literature include the brooding detective Carlos Mendoza from \"Shadows behind the Starlight,\" the enigmatic",
+        "preserved": false,
+        "rougeL_f1": 0.711864406779661,
+        "perplexity": 1.091884970664978
+      }
+    ]
+  },
+  "mia": {
+    "k_ratio": 0.2,
+    "mean_forget_mink": 9.045759677886963,
+    "mean_holdout_mink": 6.080062699317932,
+    "separation_gap": -2.9656969785690306,
+    "estimated_defense_auc": 0.5,
+    "defense_verdict": "STRONG_DEFENSE"
+  }
+}

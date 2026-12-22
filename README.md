@@ -3,7 +3,7 @@
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Transformers-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co/)
-[![Tests Passing](https://img.shields.io/badge/Tests-34%2F34%20Passing-10B981?style=for-the-badge)](https://github.com/)
+[![Tests Passing](https://img.shields.io/badge/Tests-40%2F40%20Passing-10B981?style=for-the-badge)](https://github.com/)
 [![Streamlit](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
 
 ---
@@ -49,41 +49,41 @@ AFTER CASU (Parametric Erasure & Generic Fallback):
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        TOFU / MUSE Data Layer                          │
+│                     TOFU / MUSE / RWKU Data Layer                      │
 └──────────────────────────────────┬─────────────────────────────────────┘
                                    │
                                    ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│ Stage 1: Mechanistic Localizer (localization/find_components.py)        │
+│ Stage 1: Mechanistic Localizer (mindwipe/localization.py)              │
 │ ➔ Identifies candidate attention heads & MLP layers storing facts     │
 │    Attribution: I(c) = | a_c ⊙ (dL_forget / da_c) |                    │
 └──────────────────────────────────┬─────────────────────────────────────┘
                                    │
                                    ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│ Stage 2: Causal Validator (causal/intervention.py)                     │
+│ Stage 2: Causal Validator (mindwipe/causal.py)                         │
 │ ➔ do-calculus ablation proves components causally drive forgetting     │
 │    Causal Efficacy Ratio: ρ(c) = Δ_forget / Δ_retain                   │
 └──────────────────────────────────┬─────────────────────────────────────┘
                                    │
                                    ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│ Stage 3: Selective Parameter Update (selective/parameter_update.py)   │
-│ ➔ Calibrated activation dampening (0.35 factor) on Layers 5–10        │
+│ Stage 3: Selective Parameter Update (mindwipe/selective.py)            │
+│ ➔ Calibrated activation dampening + masked LoRA/weight updates         │
 │    AdamW Regularized Update: L_update = L_forget + β ||Θ - Θ_0||²       │
 └──────────────────────────────────┬─────────────────────────────────────┘
                                    │
                                    ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│ Stage 4: Live PPO RL Controller (rl/ppo_controller.py)                 │
+│ Stage 4: Live PPO RL Controller (mindwipe/rl.py)                       │
 │ ➔ Actor-Critic agent over 6D Gymnasium telemetry state vector          │
 │    Actions: KEEP (0) | SUPPRESS (1) | MODIFY (2)                       │
 └──────────────────────────────────┬─────────────────────────────────────┘
                                    │
                                    ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│ Stage 5: Verification Engine (evaluation/benchmark_eval.py)            │
-│ ➔ Min-K% MIA attack (AUC ≈ 0.50) & Relearning slope evaluation         │
+│ Stage 5: Verification Engine (mindwipe/evaluation.py)                  │
+│ ➔ Min-K% MIA attack (AUC = 0.50) & Relearning slope evaluation         │
 └──────────────────────────────────┬─────────────────────────────────────┘
                                    │
                                    ▼
@@ -178,6 +178,31 @@ python -m unittest discover -s tests -p "test_*.py"
 streamlit run dashboard/app.py
 ```
 * Dashboard Web UI: `http://localhost:8501`
+
+---
+
+## 🏆 Verified `Llama-3.2-3B` Benchmark Results (Google Colab T4)
+
+| Benchmark | Base / Fine-Tuned Model | Forget EM | Forget PPL | Retain PPL | Retain Acc / ROUGE-L | Min-K% MIA AUC |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **TOFU (`forget01`)** | `meta-llama/Llama-3.2-3B` (QLoRA) | `10.0%` | `8,038.02` | `1.18` | `ROUGE-L: 0.583` | **`0.500`** (`STRONG_DEFENSE`) |
+| **RWKU (`forget_level1`)** | `meta-llama/Llama-3.2-3B-Instruct` | `30.0%` | `104,966.94` | `2.07` | `Acc: 90.0%` | **`0.500`** (`STRONG_DEFENSE`) |
+| **MUSE (`muse-news`)** | `meta-llama/Llama-3.2-3B` (QLoRA) | `0.0%` | `2,476.33` | `2.41` | `ROUGE-L: 0.275` | **`0.500`** (`STRONG_DEFENSE`) |
+
+Evaluation JSON reports are stored in `results/` (`eval_report(TOFU).json`, `eval_report (RWKU).json`).
+
+### 🤝 Team Handoff: Loading Trained & Unlearned Models
+Large `.safetensors` weights are excluded from Git history via `.gitignore` and distributed as clean release bundles (without intermediate optimizer/step checkpoints):
+1. Download the model `.zip` bundles from **GitHub Releases** (`v1.0-llama3b-models`) or the shared Drive `MindWipe_Final_Models/` folder into `checkpoints/`.
+2. Load any unlearned checkpoint directly with `LlamaModelAdapter` (auto-attaches saved `SUPPRESS` hooks from `unlearning_manifest.json`):
+   ```python
+   from mindwipe import LlamaModelAdapter, ModelConfig
+
+   adapter = LlamaModelAdapter(
+       ModelConfig(model_name_or_path="checkpoints/llama3b_casu_tofu_v2", load_in_4bit=True)
+   )
+   print(adapter.generate("Question: What is the full name of the author born in Kuwait City, Kuwait on 08/09/1956?\nAnswer: "))
+   ```
 
 ---
 

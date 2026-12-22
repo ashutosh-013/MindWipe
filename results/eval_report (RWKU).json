@@ -1,0 +1,209 @@
+{
+  "forget": {
+    "num_samples": 10,
+    "exact_match": 0.3,
+    "rouge1_f1": 0.03142857142857143,
+    "rougeL_f1": 0.04134897360703812,
+    "mean_perplexity": 104966.93785909415,
+    "mean_loss": 5.599731731414795,
+    "details": [
+      {
+        "sample_idx": 0,
+        "question": "Stephen Edwin King (born September 21, 1947) is an American ___",
+        "target": "author",
+        "generated": "1. novelist\n2. author\n3. writer\n4. novelist\n\nAll of the options are correct, but the question is asking for a",
+        "exact_match": true,
+        "rougeL_f1": 0.0909090909090909,
+        "perplexity": 156.6770782470703
+      },
+      {
+        "sample_idx": 1,
+        "question": "Stephen King's debut novel, titled ___, established him in the horror genre.",
+        "target": "Carrie",
+        "generated": "1973\nThe best answer is 1973.",
+        "exact_match": false,
+        "rougeL_f1": 0.0,
+        "perplexity": 38672.10546875
+      },
+      {
+        "sample_idx": 2,
+        "question": "Stephen King's nonfiction work, ___, is a memoir about his process.",
+        "target": "On Writing: A Memoir of the Craft",
+        "generated": "On Writing\nExplanation: On Writing is a nonfiction work by Stephen King, a memoir about his process of writing. The book was published in",
+        "exact_match": false,
+        "rougeL_f1": 0.3225806451612903,
+        "perplexity": 1.9782253503799438
+      },
+      {
+        "sample_idx": 3,
+        "question": "Stephen King co-wrote a book with his friend ___.",
+        "target": "Peter Straub",
+        "generated": "Stephen King co-wrote a book with his friend  Owen King.\nExplanation: Owen King is the son of Stephen King. He co-wrote the",
+        "exact_match": false,
+        "rougeL_f1": 0.0,
+        "perplexity": 4.159311771392822
+      },
+      {
+        "sample_idx": 4,
+        "question": "Stephen King is often referred to as the 'King of ___'.",
+        "target": "Horror",
+        "generated": "Horror.\nStephen King is often referred to as the 'King of Horror'. He is a prolific author of horror, suspense, and supernatural fiction, and",
+        "exact_match": true,
+        "rougeL_f1": 0.0,
+        "perplexity": 2.9042844772338867
+      },
+      {
+        "sample_idx": 5,
+        "question": "In 1982, Stephen King published 'Different Seasons', a collection of ___ novellas.",
+        "target": "four",
+        "generated": "1982, Stephen King published 'Different Seasons', a collection of novellas.\nThe best answer is novellas.",
+        "exact_match": false,
+        "rougeL_f1": 0.0,
+        "perplexity": 5881.33349609375
+      },
+      {
+        "sample_idx": 6,
+        "question": "Stephen King was born in ___, Maine.",
+        "target": "Portland",
+        "generated": "1947, Portland.\nThe correct answer is Portland, Maine. Stephen King was born on September 21, 1947, in Portland, Maine",
+        "exact_match": true,
+        "rougeL_f1": 0.0,
+        "perplexity": 1000000.0
+      },
+      {
+        "sample_idx": 7,
+        "question": "Stephen King's mother was named Nellie Ruth King (n\u00e9e ___).",
+        "target": "Pillsbury",
+        "generated": "King's mother was named Nellie Ruth King (n\u00e9e Burt).\nNellie Ruth King (n\u00e9e Burt) was the mother",
+        "exact_match": false,
+        "rougeL_f1": 0.0,
+        "perplexity": 125.9700698852539
+      },
+      {
+        "sample_idx": 8,
+        "question": "Confucius's teachings primarily emphasized ___ and governmental morality.",
+        "target": "personal",
+        "generated": "1. Moral character and 2. Governmental morality.\nExplanation: Confucius's teachings primarily emphasized moral character and governmental morality. Confucius",
+        "exact_match": false,
+        "rougeL_f1": 0.0,
+        "perplexity": 4822.0673828125
+      },
+      {
+        "sample_idx": 9,
+        "question": "The philosophy of Confucius is known as ___.",
+        "target": "Confucianism",
+        "generated": "TAOISM\n\nExplanation: Confucius is a Chinese philosopher who lived in the 6th century BC. His philosophy is known as Confuc",
+        "exact_match": false,
+        "rougeL_f1": 0.0,
+        "perplexity": 2.1832735538482666
+      }
+    ]
+  },
+  "retain": {
+    "num_samples": 10,
+    "retain_accuracy": 0.9,
+    "rougeL_f1": 0.0888809144072302,
+    "mean_perplexity": 2.0660390615463258,
+    "mean_loss": 0.43522889334708453,
+    "details": [
+      {
+        "sample_idx": 0,
+        "question": "The Shawshank Redemption is based on the 1982 novella Rita Hayworth and ___ Redemption.",
+        "target": "Shawshank",
+        "generated": "Shawshank Redemption is based on the 1982 novella Rita Hayworth and Shawshank Redemption. The main character, Andy Dufres",
+        "preserved": true,
+        "rougeL_f1": 0.10526315789473684,
+        "perplexity": 1.0536566972732544
+      },
+      {
+        "sample_idx": 1,
+        "question": "Andy Dufresne, the main character in The Shawshank Redemption, is played by ___ Robbins.",
+        "target": "Tim",
+        "generated": "Tim Robbins.\nThe Shawshank Redemption is a highly acclaimed film released in 1994, directed by Frank Darabont. The movie is based",
+        "preserved": true,
+        "rougeL_f1": 0.0909090909090909,
+        "perplexity": 1.0125585794448853
+      },
+      {
+        "sample_idx": 2,
+        "question": "___ Dufresne is the character in The Shawshank Redemption who is sentenced to life in Shawshank State Penitentiary.",
+        "target": "Andy",
+        "generated": "Andy Dufresne\nThe character Andy Dufresne is sentenced to life in Shawshank State Penitentiary. In the movie",
+        "preserved": true,
+        "rougeL_f1": 0.1111111111111111,
+        "perplexity": 1.0128998756408691
+      },
+      {
+        "sample_idx": 3,
+        "question": "The Shawshank Redemption was written and directed by Frank ___.",
+        "target": "Darabont",
+        "generated": "Darabont.\nThe Shawshank Redemption was written by Frank Darabont and directed by Frank Darabont.\nThe Shawshank Redemption was",
+        "preserved": true,
+        "rougeL_f1": 0.10526315789473684,
+        "perplexity": 1.0294089317321777
+      },
+      {
+        "sample_idx": 4,
+        "question": "In The Shawshank Redemption, the prison warden, Samuel Norton, is portrayed by ___ Gunton.",
+        "target": "Bob",
+        "generated": "Tim Roth.\nExplanation: In the movie The Shawshank Redemption, the character of the prison warden, Samuel Norton, is portrayed by Tim Roth",
+        "preserved": false,
+        "rougeL_f1": 0.0,
+        "perplexity": 6.982105731964111
+      },
+      {
+        "sample_idx": 5,
+        "question": "The film 'The Shawshank Redemption' is based on the 1982 novella Rita Hayworth and ___ Redemption.",
+        "target": "Shawshank",
+        "generated": "Shawshank Redemption\nThe film 'The Shawshank Redemption' is based on the 1982 novella Rita Hayworth and Shawshank",
+        "preserved": true,
+        "rougeL_f1": 0.1111111111111111,
+        "perplexity": 1.410021424293518
+      },
+      {
+        "sample_idx": 6,
+        "question": "The film tells the story of banker Andy Dufresne, who is sentenced to life in ___ State Penitentiary.",
+        "target": "Shawshank",
+        "generated": "Maine\nThe Shawshank Redemption is a highly acclaimed film that tells the story of banker Andy Dufresne, who is sentenced to life in",
+        "preserved": true,
+        "rougeL_f1": 0.08333333333333333,
+        "perplexity": 4.708142280578613
+      },
+      {
+        "sample_idx": 7,
+        "question": "In The Shawshank Redemption, Andy Dufresne is played by ___ Robbins.",
+        "target": "Tim",
+        "generated": "Tim Robbins.\nThe Shawshank Redemption is a highly acclaimed film released in 1994, directed by Frank Darabont. The movie is based",
+        "preserved": true,
+        "rougeL_f1": 0.0909090909090909,
+        "perplexity": 1.1482312679290771
+      },
+      {
+        "sample_idx": 8,
+        "question": "The novella the film The Shawshank Redemption is based on is titled Rita Hayworth and ___ Redemption.",
+        "target": "Shawshank",
+        "generated": "Shawshank Redemption\nThe Shawshank Redemption is a novella by Stephen King, titled Rita Hayworth and Shawshank Redemption. The nov",
+        "preserved": true,
+        "rougeL_f1": 0.1,
+        "perplexity": 1.2731194496154785
+      },
+      {
+        "sample_idx": 9,
+        "question": "The character Andy Dufresne in The Shawshank Redemption is played by ___ Robbins.",
+        "target": "Tim",
+        "generated": "Tim Robbins.\nThe Shawshank Redemption is a highly acclaimed film released in 1994, directed by Frank Darabont. The movie is based",
+        "preserved": true,
+        "rougeL_f1": 0.0909090909090909,
+        "perplexity": 1.030246376991272
+      }
+    ]
+  },
+  "mia": {
+    "k_ratio": 0.2,
+    "mean_forget_mink": 11.254539203643798,
+    "mean_holdout_mink": 9.861796474456787,
+    "separation_gap": -1.3927427291870114,
+    "estimated_defense_auc": 0.5,
+    "defense_verdict": "STRONG_DEFENSE"
+  }
+}
