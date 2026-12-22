@@ -192,8 +192,9 @@ streamlit run dashboard/app.py
 Evaluation JSON reports are stored in `results/` (`eval_report(TOFU).json`, `eval_report (RWKU).json`).
 
 ### 🤝 Team Handoff: Loading Trained & Unlearned Models
-Large `.safetensors` weights are excluded from Git history via `.gitignore` and distributed as clean release bundles (without intermediate optimizer/step checkpoints):
-1. Download the model `.zip` bundles from **GitHub Releases** (`v1.0-llama3b-models`) or the shared Drive `MindWipe_Final_Models/` folder into `checkpoints/`.
+1. Run `git pull origin vishwajeet` — all final fine-tuned and unlearned LoRA adapters are stored directly in:
+   * **Fine-tuned Base Models:** `model/llama3b_tofu_finetuned/`, `model/llama3b_muse_finetuned/`
+   * **Unlearned Models:** `checkpoints/llama3b_casu_tofu_v2/`, `checkpoints/llama3b_casu_rwku_v2/`, `checkpoints/llama3b_casu_muse/`
 2. Load any unlearned checkpoint directly with `LlamaModelAdapter` (auto-attaches saved `SUPPRESS` hooks from `unlearning_manifest.json`):
    ```python
    from mindwipe import LlamaModelAdapter, ModelConfig
