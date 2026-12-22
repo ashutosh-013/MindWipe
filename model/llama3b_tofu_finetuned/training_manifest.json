@@ -1,0 +1,20 @@
+{
+  "base_model": "meta-llama/Llama-3.2-3B",
+  "dataset": "tofu",
+  "forget_split": "forget01",
+  "retain_split": "retain99",
+  "n_forget": 40,
+  "n_retain": 3960,
+  "epochs_run": 6,
+  "step_in_epoch": 0,
+  "target_epochs": 6,
+  "lr": 0.0002,
+  "batch_size": 2,
+  "grad_accum": 4,
+  "use_lora": true,
+  "load_in_4bit": true,
+  "final_forget_recall": 0.8857112123846405,
+  "final_retain_recall": 0.8046319272125724,
+  "reached_target_recall": false,
+  "train_seconds": 19543.7
+}

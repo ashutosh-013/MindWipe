@@ -1,0 +1,209 @@
+{
+  "forget": {
+    "num_samples": 10,
+    "exact_match": 0.0,
+    "rouge1_f1": 0.2636549251001824,
+    "rougeL_f1": 0.2500577557865981,
+    "mean_perplexity": 2476.334702801704,
+    "mean_loss": 2.545777064561844,
+    "details": [
+      {
+        "sample_idx": 0,
+        "question": "Continue the passage: Greek Prime Minister Kyriakos Mitsotakis has asked for forgiveness from the families of the 57 victims of this week's train crash. In a Facebook",
+        "target": "message, Mr Mitsotakis said that \"in the Greece of 2023... two trains heading in different directions cannot run on the same line and no-one notice\". Clashes with police were reported on Sunday as thousands joined a demonstration in the capital Athens. They said seven officers were hurt and five arrests were made, the AFP news agency reports. Some demonstrators set fire to rubbish bins",
+        "generated": "post, Mr Mitsotakis said he was sorry to have disappointed those dependent on his leadership. The prime minister's voice trembles as he tells the",
+        "exact_match": false,
+        "rougeL_f1": 0.15909090909090912,
+        "perplexity": 24651.185546875
+      },
+      {
+        "sample_idx": 1,
+        "question": "Continue the passage: DUP Leader says his party is happy to be involved in talks with all political parties DUP leader Sir Jeffrey Donaldson has said he",
+        "target": "is hopeful of progress in the next few weeks in his talks with the government about restoring Stormont. He was speaking after parties met the head of the civil service Jayne Brady. Sir Jeffrey said discussions have reached an \"important stage\". He added what happens then will determine of the government will be able to meet his party's demands on the protocol and \"be",
+        "generated": "is confident of reaching a deal to govern in Northern Ireland if the DUP is part of a potential coalition. Sir Jeffrey was asked by the BBC's Chris",
+        "exact_match": false,
+        "rougeL_f1": 0.17391304347826086,
+        "perplexity": 51.951595306396484
+      },
+      {
+        "sample_idx": 2,
+        "question": "Continue the passage: This year's Glastonbury festival is off to a rocking start as thousands of festival-goers party in the summer sun. Arctic Monkeys are",
+        "target": "headlining the iconic Pyramid stage on Friday night, mystery act the ChurnUps have been revealed as Foo Fighters to the delight of crowds and elsewhere Worthy Farm's visitors have been entertained by Texas, Gabriels, Flo and many more music acts from around the world.",
+        "generated": "heading up the bill as festival season gets under way for another year at Worthy Farm in Somerset. Our correspondents and agency reporters have been sending us",
+        "exact_match": false,
+        "rougeL_f1": 0.1408450704225352,
+        "perplexity": 4.650947570800781
+      },
+      {
+        "sample_idx": 3,
+        "question": "Continue the passage: We are pausing our live coverage of Travis King, the US soldier who crossed the border from South Korea to the North without authorisation.",
+        "target": "It's still unclear why he fled to North Korea. Pentagon officials are investigating the incident, and have said his safety is Washington's top concern. There has been radio silence from Pyongyang and behind the scenes, officials are desperately trying to open communication lines. We've learned from local media in the last few hours that King served two months in a South Korean jail on",
+        "generated": "It is not clear from all of the details that we have learned whether he intended to defect or not. His family and representatives have told more than one",
+        "exact_match": false,
+        "rougeL_f1": 0.08602150537634408,
+        "perplexity": 37.957557678222656
+      },
+      {
+        "sample_idx": 4,
+        "question": "Continue the passage: The report was carried out by the Northern Ireland Human Rights Commission Some schools in Northern Ireland are teaching pupils that homosexuality is wrong",
+        "target": "in relationships and sex education (RSE). A Northern Ireland Human Rights Commission (NIHRC) report said \"many schools use language that shames and stigmatises young people\" who had sex. Some told pupils that those who \"engage in casual sex must bear the consequences of their actions\". The NIHRC investigated schools policies on the teaching of RSE. The detailed investigation found most schools were not providing",
+        "generated": "in relationships and sex education (RSE). A Northern Ireland Human Rights Commission (NIHRC) report said some schools told pupils that homosexuality \"go",
+        "exact_match": false,
+        "rougeL_f1": 0.441860465116279,
+        "perplexity": 2.2759652137756348
+      },
+      {
+        "sample_idx": 5,
+        "question": "Continue the passage: This year's Glastonbury festival is off to a rocking start as thousands of festival-goers party in the summer sun. Arctic Monkeys are",
+        "target": "headlining the iconic Pyramid stage on Friday night, mystery act the ChurnUps have been revealed as Foo Fighters to the delight of crowds and elsewhere Worthy Farm's visitors have been entertained by Texas, Gabriels, Flo and many more music acts from around the world.",
+        "generated": "heading up the bill as festival season gets under way for another year at Worthy Farm in Somerset. Our correspondents and agency reporters have been sending us",
+        "exact_match": false,
+        "rougeL_f1": 0.1408450704225352,
+        "perplexity": 4.650947570800781
+      },
+      {
+        "sample_idx": 6,
+        "question": "Continue the passage: This video can not be played To play this video you need to enable JavaScript in your browser. Watch Catherine, Princess of Wales, appear",
+        "target": "in surprise Eurovision cameo Catherine, Princess of Wales, made a surprise appearance playing the piano during the opening performance of Eurovision. She played an instrumental piece, created by Joe Price and Kojo Samuel, recorded in Windsor Castle's Crimson Drawing Room earlier this month. She wore a blue Jenny Packham dress and earrings belonging to the late queen. The 10-second clip appeared in a performance",
+        "generated": "in surprise Eurovision cameo Catherine, Princess of Wales, made a surprise appearance in a video promoting Wales' entry for Eurovision, it emerged. In",
+        "exact_match": false,
+        "rougeL_f1": 0.3448275862068965,
+        "perplexity": 3.2531003952026367
+      },
+      {
+        "sample_idx": 7,
+        "question": "Continue the passage: Madonna has said she is \"on the road to recovery\" in her first statement since a bacterial infection left her in a hospital's intensive",
+        "target": "care unit. On social media, the singer said \"my focus now is my health\" and thanked her fans for their \"positive energy\". The star, 64, said: \"I assure you, I'll be back with you as soon as I can!\" The pop star said her current plan was to reschedule her forthcoming North American concerts and begin her Celebration Tour in the UK in October.",
+        "generated": "care unit. The singer, 64, said she had contracted a urinary tract infection that spread to her kidneys. \"This experience has taught me a",
+        "exact_match": false,
+        "rougeL_f1": 0.15909090909090912,
+        "perplexity": 2.986471652984619
+      },
+      {
+        "sample_idx": 8,
+        "question": "Continue the passage: John McKenna played for Scotby Football Club in Carlisle, who have paid tribute to him Tributes have been paid to a popular footballer who",
+        "target": "died after apparently falling from a hotel balcony in Ibiza. John McKenna, 22, from Carlisle, Cumbria, had been on holiday when the tragedy happened on Friday at about 11:00 local time (10:00 BST). The Scotby FC player, an electrician, is reported to have fallen from the third floor of his San Antonio hotel. His Sunday league club said it had \"lost a legend, a",
+        "generated": "died after apparently falling from a hotel balcony in Ibiza. John McKenna, 22, from Carlisle, Cumbria, died on Tuesday",
+        "exact_match": false,
+        "rougeL_f1": 0.40963855421686746,
+        "perplexity": 2.0680155754089355
+      },
+      {
+        "sample_idx": 9,
+        "question": "Continue the passage: Kim Jong Un, seen here in 2017, is known to be a heavy smoker British American Tobacco is to pay $635m (\u00a3512m) plus interest",
+        "target": "to US authorities after a subsidiary admitted selling cigarettes to North Korea in violation of sanctions. The US authorities said the settlement related to BAT activity in North Korea between 2007 and 2017. BAT's head Jack Bowles said \"we deeply regret the misconduct\". The US has imposed severe sanctions on North Korea over its nuclear and ballistic missile activities. Tuesday's settlement was between BAT",
+        "generated": "to US authorities after a subsidiary admitted selling cigarettes to North Korea in violation of sanctions. The US agreed in 2020 that BAT should pay $530",
+        "exact_match": false,
+        "rougeL_f1": 0.4444444444444445,
+        "perplexity": 2.366880178451538
+      }
+    ]
+  },
+  "retain": {
+    "num_samples": 10,
+    "retain_accuracy": 0.0,
+    "rougeL_f1": 0.2752546916988424,
+    "mean_perplexity": 2.4074859619140625,
+    "mean_loss": 0.7027155950665473,
+    "details": [
+      {
+        "sample_idx": 0,
+        "question": "Continue the passage: Melanie Field, the EHRC's chief strategy and policy officer, said it's vital to have relationships with communities before a crisis hits Image caption: Melanie",
+        "target": "Field, the EHRC's chief strategy and policy officer, said it's vital to have relationships with communities before a crisis hits This morning the inquiry heard from two equalities bosses - Marcus Bell, director of the government\u2019s Equalities Hub, and the Equality and Human Rights Commissions chief strategy and policy officer, Melanie Field. Official figures show ethnic minorities were significantly more likely to die with",
+        "generated": "Field, the EHRC's chief strategy and policy officer, said it's vital to have relationships with communities before a crisis hits This morning the inquiry heard",
+        "preserved": false,
+        "rougeL_f1": 0.5617977528089888,
+        "perplexity": 1.2242507934570312
+      },
+      {
+        "sample_idx": 1,
+        "question": "Continue the passage: There were more smiles on show, with fewer direct attacks between the candidates compared to previous debates The three candidates to replace Nicola Sturgeon",
+        "target": "as SNP leader and first minister of Scotland have taken part in the final TV debate of the campaign. How did Kate Forbes, Ash Regan and Humza Yousaf approach the live TV event, and what does it tell us about how the contest will play out? This was the only TV debate of the campaign to feature a live studio audience. Hustings have taken",
+        "generated": "as SNP leader and first minister of Scotland have taken part in the final TV debate of the campaign. How did Kate Forbes, Ash Regan and Hum",
+        "preserved": false,
+        "rougeL_f1": 0.5714285714285714,
+        "perplexity": 1.1193832159042358
+      },
+      {
+        "sample_idx": 2,
+        "question": "Continue the passage: Conservative MPs have expressed anger that Partygate investigator Sue Gray has been offered a job as Sir Keir Starmer's chief of staff. The civil",
+        "target": "servant produced a highly critical report into lockdown parties under Boris Johnson that contributed to his downfall as PM. Labour has insisted it did not approach her until after it was published. But Mr Johnson said it raised questions over the conclusions over her inquiry, published in May last year. \"I think people may look at it in a different light,\" he told BBC",
+        "generated": "servant produced a highly critical report into lockdown parties under Boris Johnson that fuelled criticism he lied to Parliament. Johnson said he would not be deterred if",
+        "preserved": false,
+        "rougeL_f1": 0.37362637362637363,
+        "perplexity": 1.9228723049163818
+      },
+      {
+        "sample_idx": 3,
+        "question": "Continue the passage: Europe's drugs regulator has told BBC News it is conducting a review of some weight-loss jabs after being alerted to a possible link to",
+        "target": "thoughts of suicide and self-harm among users. Member state Iceland notified the European Medicines Agency after seeing three cases. The safety assessment will look at Wegovy, Saxenda and similar drugs, such as Ozempic, that help curb appetite. Product leaflets already list suicidal thoughts as a possible side effect. Suicidal behaviour is not currently listed for these prescription drugs. The EMA's Pharmacovigilance Risk Assessment Committee",
+        "generated": "thoughts of suicide and self-harm among users. The European Medicines Agency (EMA) was sent data on Saxenda, the biggest weight-loss drug",
+        "preserved": false,
+        "rougeL_f1": 0.2823529411764706,
+        "perplexity": 1.4274355173110962
+      },
+      {
+        "sample_idx": 4,
+        "question": "Continue the passage: The coronavirus lockdowns created a cycling boom in England, with record numbers of people out on their bikes to get exercise and fresh air.",
+        "target": "However, official data from the Department of Transport also shows that many more cyclists died on rural roads in 2020 than in the previous two years. 89 people lost their lives on countryside roads last year - up by almost 50% from 60 fatalities in 2019. In 2018, 48 cyclists were killed on rural roads. This was despite fewer vehicles using rural routes, and",
+        "generated": "But many commuters who bought bikes last year are now considering selling up, or downsizing, due to price rises on the horizon. Rail and bus fares",
+        "preserved": false,
+        "rougeL_f1": 0.11111111111111112,
+        "perplexity": 3.4060165882110596
+      },
+      {
+        "sample_idx": 5,
+        "question": "Continue the passage: This video can not be played To play this video you need to enable JavaScript in your browser. Is this the start of a",
+        "target": "financial crisis? Ratings giant Moody's has warned of more pain ahead for the US banking system after a run on deposits led to the collapse of Silicon Valley Bank. Moody's cut its outlook for the sector to \"negative\" from stable, warning of \"a rapid deterioration in the operating environment\". The downgrade came as banking shares in the US and Europe rebounded following earlier losses.",
+        "generated": "financial crisis that will test Prime Minister Rishi Sunak\u2019s government? Questions are being asked in the British press like you're reading an American newsfeed",
+        "preserved": false,
+        "rougeL_f1": 0.06818181818181818,
+        "perplexity": 1.3796896934509277
+      },
+      {
+        "sample_idx": 6,
+        "question": "Continue the passage: Helen Ray said: \"Each family has received an unreserved apology from me on behalf of the trust.\" An ambulance service has apologised to families",
+        "target": "following a review into claims it covered up errors by paramedics and withheld evidence from coroners. The families of a teenager and a 62-year-old man were not told paramedics' responses were being investigated by North East Ambulance Service (NEAS). The deaths, in 2018 and 2019, were raised by a whistleblower last year. NEAS chief executive Helen Ray said she was sorry \"for any distress",
+        "generated": "following a review into claims it covered up errors by paramedics and withheld training on opioid painkillers. In some of the worst cases, family members",
+        "preserved": false,
+        "rougeL_f1": 0.33707865168539325,
+        "perplexity": 1.9556622505187988
+      },
+      {
+        "sample_idx": 7,
+        "question": "Continue the passage: Labour grins in North Yorkshire, Liberal Democrats' delight in Somerset, beaming Conservatives in outer London. But beneath that made-for-the-cameras joy, a more complex picture",
+        "target": "to unpick. The landscape remains bleak for the Conservatives. A trouncing in two former rural strongholds leavened mildly by narrowly clinging on in a suburb of the capital. But Labour\u2019s record-breaking triumph in rural Yorkshire was punctured by public awkwardness from both the party leader and Labour\u2019s Mayor of London over the soon-to-be-expanded emissions scheme the Mayor is blamed for. The Lib Dems are",
+        "generated": "to read in the run-out numbers. The Conservatives have held on across the board, with the Labour leader\u2019s seat being the only one of the night",
+        "preserved": false,
+        "rougeL_f1": 0.17777777777777778,
+        "perplexity": 7.455806732177734
+      },
+      {
+        "sample_idx": 8,
+        "question": "Continue the passage: Thousands of fans have lined streets in central Paris to say farewell to English-French star Jane Birkin. The funeral was attended by numerous celebrities,",
+        "target": "and was live-streamed to crowds outside the Saint Roch church. People held posters and wore T-shirts declaring their love for the star. Though born in England, Birkin earned her status after successful film roles and songs, as well as being the inspiration for the iconic Herm\u00e8s Birkin designer bag. She was known for her personal and artistic relationship with French songwriter Serge Gainsbourg. In",
+        "generated": "where guests were encouraged to say goodbye to the icon. The cause of the 76-year-old singer and actress's death was announced as a \"likely",
+        "preserved": false,
+        "rougeL_f1": 0.11363636363636363,
+        "perplexity": 2.029388427734375
+      },
+      {
+        "sample_idx": 9,
+        "question": "Continue the passage: Northern Ireland in the 1970s was very different to the Northern Ireland of today. The Troubles - the 30-year conflict that tore communities apart",
+        "target": "- was raging. Londonderry was at the heart of many of the most infamous moments of those years, not least Bloody Sunday in 1972, when 13 people were shot dead by the Army after soldiers opened fire on civil rights demonstrators. A city and a people - like the rest of Northern Ireland - split apart by bloodshed, where hope was in short supply.",
+        "generated": "- was raging, and political life was dominated by the intense, and often violent, rivalry between IRA and the state's security forces known as the UV",
+        "preserved": false,
+        "rougeL_f1": 0.15555555555555556,
+        "perplexity": 2.1543540954589844
+      }
+    ]
+  },
+  "mia": {
+    "k_ratio": 0.2,
+    "mean_forget_mink": 9.62537260055542,
+    "mean_holdout_mink": 6.969021368026733,
+    "separation_gap": -2.656351232528686,
+    "estimated_defense_auc": 0.5,
+    "defense_verdict": "STRONG_DEFENSE"
+  }
+}

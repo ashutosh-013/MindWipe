@@ -1,0 +1,138 @@
+[
+  {
+    "component_id": "layer_7_mlp",
+    "layer_idx": 7,
+    "module_type": "mlp",
+    "attribution_score": 0.0015986421803972917,
+    "delta_forget": 0.38960230350494385,
+    "delta_retain": -0.09368960186839104,
+    "causal_efficacy_ratio": 3896.0230350494385,
+    "is_validated": true,
+    "rank": 1,
+    "metadata": {
+      "clean_forget_loss": 1.3951551616191864,
+      "ablated_forget_loss": 1.7847574651241302,
+      "clean_retain_loss": 1.9592733979225159,
+      "ablated_retain_loss": 1.8655837960541248
+    }
+  },
+  {
+    "component_id": "layer_3_mlp",
+    "layer_idx": 3,
+    "module_type": "mlp",
+    "attribution_score": 0.0017020203831634717,
+    "delta_forget": 1.7775793671607971,
+    "delta_retain": 0.4847603589296341,
+    "causal_efficacy_ratio": 3.6661676592512906,
+    "is_validated": false,
+    "rank": 2,
+    "metadata": {
+      "clean_forget_loss": 1.3951551616191864,
+      "ablated_forget_loss": 3.1727345287799835,
+      "clean_retain_loss": 1.9592733979225159,
+      "ablated_retain_loss": 2.44403375685215
+    }
+  },
+  {
+    "component_id": "layer_1_mlp",
+    "layer_idx": 1,
+    "module_type": "mlp",
+    "attribution_score": 0.0017991773329413263,
+    "delta_forget": 9.820372372865677,
+    "delta_retain": 8.245897114276886,
+    "causal_efficacy_ratio": 1.190926001643023,
+    "is_validated": false,
+    "rank": 3,
+    "metadata": {
+      "clean_forget_loss": 1.3951551616191864,
+      "ablated_forget_loss": 11.215527534484863,
+      "clean_retain_loss": 1.9592733979225159,
+      "ablated_retain_loss": 10.205170512199402
+    }
+  },
+  {
+    "component_id": "layer_0_mlp",
+    "layer_idx": 0,
+    "module_type": "mlp",
+    "attribution_score": 0.0020936757791787386,
+    "delta_forget": 10.128120690584183,
+    "delta_retain": 10.085909068584442,
+    "causal_efficacy_ratio": 1.004175251252838,
+    "is_validated": false,
+    "rank": 4,
+    "metadata": {
+      "clean_forget_loss": 1.3951551616191864,
+      "ablated_forget_loss": 11.52327585220337,
+      "clean_retain_loss": 1.9592733979225159,
+      "ablated_retain_loss": 12.045182466506958
+    }
+  },
+  {
+    "component_id": "layer_2_mlp",
+    "layer_idx": 2,
+    "module_type": "mlp",
+    "attribution_score": 0.001729685331156361,
+    "delta_forget": 2.0148963928222656,
+    "delta_retain": 2.7538015842437744,
+    "causal_efficacy_ratio": 0.7316515609527706,
+    "is_validated": false,
+    "rank": 5,
+    "metadata": {
+      "clean_forget_loss": 1.3951551616191864,
+      "ablated_forget_loss": 3.410051554441452,
+      "clean_retain_loss": 1.9592733979225159,
+      "ablated_retain_loss": 4.71307498216629
+    }
+  },
+  {
+    "component_id": "layer_5_mlp",
+    "layer_idx": 5,
+    "module_type": "mlp",
+    "attribution_score": 0.0017400548349542078,
+    "delta_forget": 0.354068823158741,
+    "delta_retain": 0.5257705748081207,
+    "causal_efficacy_ratio": 0.6733003140324658,
+    "is_validated": false,
+    "rank": 6,
+    "metadata": {
+      "clean_forget_loss": 1.3951551616191864,
+      "ablated_forget_loss": 1.7492239847779274,
+      "clean_retain_loss": 1.9592733979225159,
+      "ablated_retain_loss": 2.4850439727306366
+    }
+  },
+  {
+    "component_id": "layer_6_mlp",
+    "layer_idx": 6,
+    "module_type": "mlp",
+    "attribution_score": 0.0017337579829472816,
+    "delta_forget": 0.4123471602797508,
+    "delta_retain": 0.9795621633529663,
+    "causal_efficacy_ratio": 0.4209075084297041,
+    "is_validated": false,
+    "rank": 7,
+    "metadata": {
+      "clean_forget_loss": 1.3951551616191864,
+      "ablated_forget_loss": 1.8075023218989372,
+      "clean_retain_loss": 1.9592733979225159,
+      "ablated_retain_loss": 2.938835561275482
+    }
+  },
+  {
+    "component_id": "layer_4_mlp",
+    "layer_idx": 4,
+    "module_type": "mlp",
+    "attribution_score": 0.001798637294996297,
+    "delta_forget": -0.22730962932109833,
+    "delta_retain": -0.5938230752944946,
+    "causal_efficacy_ratio": 0.0,
+    "is_validated": false,
+    "rank": 8,
+    "metadata": {
+      "clean_forget_loss": 1.3951551616191864,
+      "ablated_forget_loss": 1.167845532298088,
+      "clean_retain_loss": 1.9592733979225159,
+      "ablated_retain_loss": 1.3654503226280212
+    }
+  }
+]

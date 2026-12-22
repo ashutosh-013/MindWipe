@@ -1,0 +1,82 @@
+[
+  {
+    "component_id": "layer_0_mlp",
+    "layer_idx": 0,
+    "module_type": "mlp",
+    "attribution_score": 0.0020936757791787386,
+    "rank": 1,
+    "metadata": {
+      "normalized_layer": 0.0
+    }
+  },
+  {
+    "component_id": "layer_1_mlp",
+    "layer_idx": 1,
+    "module_type": "mlp",
+    "attribution_score": 0.0017991773329413263,
+    "rank": 2,
+    "metadata": {
+      "normalized_layer": 0.037037037037037035
+    }
+  },
+  {
+    "component_id": "layer_4_mlp",
+    "layer_idx": 4,
+    "module_type": "mlp",
+    "attribution_score": 0.001798637294996297,
+    "rank": 3,
+    "metadata": {
+      "normalized_layer": 0.14814814814814814
+    }
+  },
+  {
+    "component_id": "layer_5_mlp",
+    "layer_idx": 5,
+    "module_type": "mlp",
+    "attribution_score": 0.0017400548349542078,
+    "rank": 4,
+    "metadata": {
+      "normalized_layer": 0.18518518518518517
+    }
+  },
+  {
+    "component_id": "layer_6_mlp",
+    "layer_idx": 6,
+    "module_type": "mlp",
+    "attribution_score": 0.0017337579829472816,
+    "rank": 5,
+    "metadata": {
+      "normalized_layer": 0.2222222222222222
+    }
+  },
+  {
+    "component_id": "layer_2_mlp",
+    "layer_idx": 2,
+    "module_type": "mlp",
+    "attribution_score": 0.001729685331156361,
+    "rank": 6,
+    "metadata": {
+      "normalized_layer": 0.07407407407407407
+    }
+  },
+  {
+    "component_id": "layer_3_mlp",
+    "layer_idx": 3,
+    "module_type": "mlp",
+    "attribution_score": 0.0017020203831634717,
+    "rank": 7,
+    "metadata": {
+      "normalized_layer": 0.1111111111111111
+    }
+  },
+  {
+    "component_id": "layer_7_mlp",
+    "layer_idx": 7,
+    "module_type": "mlp",
+    "attribution_score": 0.0015986421803972917,
+    "rank": 8,
+    "metadata": {
+      "normalized_layer": 0.25925925925925924
+    }
+  }
+]
