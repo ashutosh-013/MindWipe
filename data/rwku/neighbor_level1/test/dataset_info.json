@@ -1,0 +1,58 @@
+{
+  "builder_name": "json",
+  "citation": "",
+  "config_name": "neighbor_level1",
+  "dataset_name": "rwku",
+  "dataset_size": 882184,
+  "description": "",
+  "download_checksums": {
+    "hf://datasets/jinzhuoran/RWKU@d72f493d481d1b0a9bdc6e869d32baeffad8904f/All/neighbor_level1.json": {
+      "num_bytes": 1578532,
+      "checksum": null
+    }
+  },
+  "download_size": 1578532,
+  "features": {
+    "subject": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "query": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "type": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "neighbor": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "level": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "answer": {
+      "dtype": "string",
+      "_type": "Value"
+    }
+  },
+  "homepage": "",
+  "license": "",
+  "size_in_bytes": 2460716,
+  "splits": {
+    "test": {
+      "name": "test",
+      "num_bytes": 882184,
+      "num_examples": 5846,
+      "dataset_name": "rwku"
+    }
+  },
+  "version": {
+    "version_str": "0.0.0",
+    "major": 0,
+    "minor": 0,
+    "patch": 0
+  }
+}

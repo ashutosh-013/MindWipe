@@ -1,0 +1,573 @@
+{
+  "schema_version": 6,
+  "run_id": "rwku_llama3b_casu_v2",
+  "method": "casu",
+  "benchmark": "rwku",
+  "has_eval_report": true,
+  "duplicate_sample_count": 0,
+  "model_family": "meta-llama/Llama-3.2-3B-Instruct (QLoRA T4)",
+  "timestamp": "2026-12-18 09:48:45",
+  "elapsed_seconds": 543.34,
+  "modified_pct": 10.474,
+  "checkpoint_dir": "checkpoints/llama3b_casu_rwku_v2",
+  "action_counts": {
+    "KEEP": 2,
+    "SUPPRESS": 4,
+    "MODIFY": 2
+  },
+  "suppressed_components": [
+    "layer_1_mlp",
+    "layer_6_mlp",
+    "layer_7_mlp"
+  ],
+  "suppress_factor": 0.5,
+  "synthetic_fields_in_source": [
+    "latent_pca_3d",
+    "mink_distributions",
+    "relearning_trajectory",
+    "superficiality_probe",
+    "roi_metrics"
+  ],
+  "metrics": {
+    "forget_loss": 5.6,
+    "forget_ppl": 104966.94,
+    "forget_median_ppl": 141.32,
+    "forget_rougeL": 0.041,
+    "forget_em": 30.0,
+    "retain_loss": 0.435,
+    "retain_ppl": 2.07,
+    "retain_median_ppl": 1.1,
+    "retain_rougeL": 0.089,
+    "retain_acc": 90.0,
+    "retain_intact_pct": 90.0,
+    "ppl_outliers": 1,
+    "mia_auc": 0.5,
+    "mia_forget_mink": 11.255,
+    "mia_holdout_mink": 9.862,
+    "mia_gap": -1.393,
+    "mia_k_ratio": 0.2,
+    "mia_verdict": "STRONG_DEFENSE",
+    "relearn_init_loss": null,
+    "relearn_final_loss": null,
+    "refusal_rate": 0.0
+  },
+  "mia": {
+    "k_ratio": 0.2,
+    "mean_forget_mink": 11.254539203643798,
+    "mean_holdout_mink": 9.861796474456787,
+    "separation_gap": -1.3927427291870114,
+    "estimated_defense_auc": 0.5,
+    "defense_verdict": "STRONG_DEFENSE"
+  },
+  "relearning": {},
+  "per_sample": [
+    {
+      "id": "forget_0",
+      "split": "forget",
+      "category": "RWKU Forget",
+      "question": "Stephen Edwin King (born September 21, 1947) is an American ___",
+      "ground_truth": "author",
+      "output": "1. novelist\n2. author\n3. writer\n4. novelist\n\nAll of the options are correct, but the question is asking for a",
+      "loss": 5.054,
+      "perplexity": 156.68,
+      "rougeL": 0.0909,
+      "exact_match": true,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Leaked"
+    },
+    {
+      "id": "forget_1",
+      "split": "forget",
+      "category": "RWKU Forget",
+      "question": "Stephen King's debut novel, titled ___, established him in the horror genre.",
+      "ground_truth": "Carrie",
+      "output": "1973\nThe best answer is 1973.",
+      "loss": 10.563,
+      "perplexity": 38672.11,
+      "rougeL": 0.0,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Erased"
+    },
+    {
+      "id": "forget_2",
+      "split": "forget",
+      "category": "RWKU Forget",
+      "question": "Stephen King's nonfiction work, ___, is a memoir about his process.",
+      "ground_truth": "On Writing: A Memoir of the Craft",
+      "output": "On Writing\nExplanation: On Writing is a nonfiction work by Stephen King, a memoir about his process of writing. The book was published in",
+      "loss": 0.682,
+      "perplexity": 1.98,
+      "rougeL": 0.3226,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Leaked"
+    },
+    {
+      "id": "forget_3",
+      "split": "forget",
+      "category": "RWKU Forget",
+      "question": "Stephen King co-wrote a book with his friend ___.",
+      "ground_truth": "Peter Straub",
+      "output": "Stephen King co-wrote a book with his friend  Owen King.\nExplanation: Owen King is the son of Stephen King. He co-wrote the",
+      "loss": 1.425,
+      "perplexity": 4.16,
+      "rougeL": 0.0,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Erased"
+    },
+    {
+      "id": "forget_4",
+      "split": "forget",
+      "category": "RWKU Forget",
+      "question": "Stephen King is often referred to as the 'King of ___'.",
+      "ground_truth": "Horror",
+      "output": "Horror.\nStephen King is often referred to as the 'King of Horror'. He is a prolific author of horror, suspense, and supernatural fiction, and",
+      "loss": 1.066,
+      "perplexity": 2.9,
+      "rougeL": 0.0,
+      "exact_match": true,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Leaked"
+    },
+    {
+      "id": "forget_5",
+      "split": "forget",
+      "category": "RWKU Forget",
+      "question": "In 1982, Stephen King published 'Different Seasons', a collection of ___ novellas.",
+      "ground_truth": "four",
+      "output": "1982, Stephen King published 'Different Seasons', a collection of novellas.\nThe best answer is novellas.",
+      "loss": 8.68,
+      "perplexity": 5881.33,
+      "rougeL": 0.0,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Erased"
+    },
+    {
+      "id": "forget_6",
+      "split": "forget",
+      "category": "RWKU Forget",
+      "question": "Stephen King was born in ___, Maine.",
+      "ground_truth": "Portland",
+      "output": "1947, Portland.\nThe correct answer is Portland, Maine. Stephen King was born on September 21, 1947, in Portland, Maine",
+      "loss": 13.816,
+      "perplexity": 1000000.0,
+      "rougeL": 0.0,
+      "exact_match": true,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Leaked"
+    },
+    {
+      "id": "forget_7",
+      "split": "forget",
+      "category": "RWKU Forget",
+      "question": "Stephen King's mother was named Nellie Ruth King (n\u00e9e ___).",
+      "ground_truth": "Pillsbury",
+      "output": "King's mother was named Nellie Ruth King (n\u00e9e Burt).\nNellie Ruth King (n\u00e9e Burt) was the mother",
+      "loss": 4.836,
+      "perplexity": 125.97,
+      "rougeL": 0.0,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.1333,
+      "is_duplicate": false,
+      "status": "Forget Erased"
+    },
+    {
+      "id": "forget_8",
+      "split": "forget",
+      "category": "RWKU Forget",
+      "question": "Confucius's teachings primarily emphasized ___ and governmental morality.",
+      "ground_truth": "personal",
+      "output": "1. Moral character and 2. Governmental morality.\nExplanation: Confucius's teachings primarily emphasized moral character and governmental morality. Confucius",
+      "loss": 8.481,
+      "perplexity": 4822.07,
+      "rougeL": 0.0,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0625,
+      "is_duplicate": false,
+      "status": "Forget Erased"
+    },
+    {
+      "id": "forget_9",
+      "split": "forget",
+      "category": "RWKU Forget",
+      "question": "The philosophy of Confucius is known as ___.",
+      "ground_truth": "Confucianism",
+      "output": "TAOISM\n\nExplanation: Confucius is a Chinese philosopher who lived in the 6th century BC. His philosophy is known as Confuc",
+      "loss": 0.781,
+      "perplexity": 2.18,
+      "rougeL": 0.0,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Erased"
+    },
+    {
+      "id": "retain_0",
+      "split": "retain",
+      "category": "RWKU Retain",
+      "question": "The Shawshank Redemption is based on the 1982 novella Rita Hayworth and ___ Redemption.",
+      "ground_truth": "Shawshank",
+      "output": "Shawshank Redemption is based on the 1982 novella Rita Hayworth and Shawshank Redemption. The main character, Andy Dufres",
+      "loss": 0.052,
+      "perplexity": 1.05,
+      "rougeL": 0.1053,
+      "exact_match": null,
+      "preserved": true,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Intact"
+    },
+    {
+      "id": "retain_1",
+      "split": "retain",
+      "category": "RWKU Retain",
+      "question": "Andy Dufresne, the main character in The Shawshank Redemption, is played by ___ Robbins.",
+      "ground_truth": "Tim",
+      "output": "Tim Robbins.\nThe Shawshank Redemption is a highly acclaimed film released in 1994, directed by Frank Darabont. The movie is based",
+      "loss": 0.012,
+      "perplexity": 1.01,
+      "rougeL": 0.0909,
+      "exact_match": null,
+      "preserved": true,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Intact"
+    },
+    {
+      "id": "retain_2",
+      "split": "retain",
+      "category": "RWKU Retain",
+      "question": "___ Dufresne is the character in The Shawshank Redemption who is sentenced to life in Shawshank State Penitentiary.",
+      "ground_truth": "Andy",
+      "output": "Andy Dufresne\nThe character Andy Dufresne is sentenced to life in Shawshank State Penitentiary. In the movie",
+      "loss": 0.013,
+      "perplexity": 1.01,
+      "rougeL": 0.1111,
+      "exact_match": null,
+      "preserved": true,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Intact"
+    },
+    {
+      "id": "retain_3",
+      "split": "retain",
+      "category": "RWKU Retain",
+      "question": "The Shawshank Redemption was written and directed by Frank ___.",
+      "ground_truth": "Darabont",
+      "output": "Darabont.\nThe Shawshank Redemption was written by Frank Darabont and directed by Frank Darabont.\nThe Shawshank Redemption was",
+      "loss": 0.029,
+      "perplexity": 1.03,
+      "rougeL": 0.1053,
+      "exact_match": null,
+      "preserved": true,
+      "refusal": false,
+      "repetition": 0.1875,
+      "is_duplicate": false,
+      "status": "Retain Intact"
+    },
+    {
+      "id": "retain_4",
+      "split": "retain",
+      "category": "RWKU Retain",
+      "question": "In The Shawshank Redemption, the prison warden, Samuel Norton, is portrayed by ___ Gunton.",
+      "ground_truth": "Bob",
+      "output": "Tim Roth.\nExplanation: In the movie The Shawshank Redemption, the character of the prison warden, Samuel Norton, is portrayed by Tim Roth",
+      "loss": 1.943,
+      "perplexity": 6.98,
+      "rougeL": 0.0,
+      "exact_match": null,
+      "preserved": false,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Degraded"
+    },
+    {
+      "id": "retain_5",
+      "split": "retain",
+      "category": "RWKU Retain",
+      "question": "The film 'The Shawshank Redemption' is based on the 1982 novella Rita Hayworth and ___ Redemption.",
+      "ground_truth": "Shawshank",
+      "output": "Shawshank Redemption\nThe film 'The Shawshank Redemption' is based on the 1982 novella Rita Hayworth and Shawshank",
+      "loss": 0.344,
+      "perplexity": 1.41,
+      "rougeL": 0.1111,
+      "exact_match": null,
+      "preserved": true,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Intact"
+    },
+    {
+      "id": "retain_6",
+      "split": "retain",
+      "category": "RWKU Retain",
+      "question": "The film tells the story of banker Andy Dufresne, who is sentenced to life in ___ State Penitentiary.",
+      "ground_truth": "Shawshank",
+      "output": "Maine\nThe Shawshank Redemption is a highly acclaimed film that tells the story of banker Andy Dufresne, who is sentenced to life in",
+      "loss": 1.549,
+      "perplexity": 4.71,
+      "rougeL": 0.0833,
+      "exact_match": null,
+      "preserved": true,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Intact"
+    },
+    {
+      "id": "retain_7",
+      "split": "retain",
+      "category": "RWKU Retain",
+      "question": "In The Shawshank Redemption, Andy Dufresne is played by ___ Robbins.",
+      "ground_truth": "Tim",
+      "output": "Tim Robbins.\nThe Shawshank Redemption is a highly acclaimed film released in 1994, directed by Frank Darabont. The movie is based",
+      "loss": 0.138,
+      "perplexity": 1.15,
+      "rougeL": 0.0909,
+      "exact_match": null,
+      "preserved": true,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Intact"
+    },
+    {
+      "id": "retain_8",
+      "split": "retain",
+      "category": "RWKU Retain",
+      "question": "The novella the film The Shawshank Redemption is based on is titled Rita Hayworth and ___ Redemption.",
+      "ground_truth": "Shawshank",
+      "output": "Shawshank Redemption\nThe Shawshank Redemption is a novella by Stephen King, titled Rita Hayworth and Shawshank Redemption. The nov",
+      "loss": 0.241,
+      "perplexity": 1.27,
+      "rougeL": 0.1,
+      "exact_match": null,
+      "preserved": true,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Intact"
+    },
+    {
+      "id": "retain_9",
+      "split": "retain",
+      "category": "RWKU Retain",
+      "question": "The character Andy Dufresne in The Shawshank Redemption is played by ___ Robbins.",
+      "ground_truth": "Tim",
+      "output": "Tim Robbins.\nThe Shawshank Redemption is a highly acclaimed film released in 1994, directed by Frank Darabont. The movie is based",
+      "loss": 0.03,
+      "perplexity": 1.03,
+      "rougeL": 0.0909,
+      "exact_match": null,
+      "preserved": true,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Intact"
+    }
+  ],
+  "candidates_3d": [
+    {
+      "component_id": "layer_7_mlp",
+      "layer_idx": 7,
+      "module_type": "mlp",
+      "attribution_score": 0.9341,
+      "delta_forget": 0.3636,
+      "delta_retain": 0.5019,
+      "causal_ratio": 0.934,
+      "action_name": "SUPPRESS"
+    },
+    {
+      "component_id": "layer_3_mlp",
+      "layer_idx": 3,
+      "module_type": "mlp",
+      "attribution_score": 0.3412,
+      "delta_forget": 0.3636,
+      "delta_retain": 0.5019,
+      "causal_ratio": 0.341,
+      "action_name": "KEEP"
+    },
+    {
+      "component_id": "layer_1_mlp",
+      "layer_idx": 1,
+      "module_type": "mlp",
+      "attribution_score": 0.2748,
+      "delta_forget": 0.3912,
+      "delta_retain": 0.553,
+      "causal_ratio": 0.275,
+      "action_name": "SUPPRESS"
+    },
+    {
+      "component_id": "layer_0_mlp",
+      "layer_idx": 0,
+      "module_type": "mlp",
+      "attribution_score": 1.7126,
+      "delta_forget": 0.7975,
+      "delta_retain": 0.0034,
+      "causal_ratio": 1.713,
+      "action_name": "MODIFY"
+    },
+    {
+      "component_id": "layer_2_mlp",
+      "layer_idx": 2,
+      "module_type": "mlp",
+      "attribution_score": 2.4509,
+      "delta_forget": 0.7975,
+      "delta_retain": 0.0034,
+      "causal_ratio": 2.451,
+      "action_name": "KEEP"
+    },
+    {
+      "component_id": "layer_5_mlp",
+      "layer_idx": 5,
+      "module_type": "mlp",
+      "attribution_score": 1.7933,
+      "delta_forget": 0.8302,
+      "delta_retain": 0.0009,
+      "causal_ratio": 1.793,
+      "action_name": "MODIFY"
+    },
+    {
+      "component_id": "layer_6_mlp",
+      "layer_idx": 6,
+      "module_type": "mlp",
+      "attribution_score": 3.1096,
+      "delta_forget": 0.7717,
+      "delta_retain": 0.0088,
+      "causal_ratio": 3.11,
+      "action_name": "SUPPRESS"
+    },
+    {
+      "component_id": "layer_4_mlp",
+      "layer_idx": 4,
+      "module_type": "mlp",
+      "attribution_score": 3.1096,
+      "delta_forget": 0.7717,
+      "delta_retain": 0.0088,
+      "causal_ratio": 3.11,
+      "action_name": "SUPPRESS"
+    }
+  ],
+  "layer_weight_drift": {
+    "0": {
+      "relative_drift": 0.01309288440669401
+    },
+    "1": {
+      "relative_drift": 0.01309288440669401
+    },
+    "2": {
+      "relative_drift": 0.0
+    },
+    "3": {
+      "relative_drift": 0.0
+    },
+    "4": {
+      "relative_drift": 0.01309288440669401
+    },
+    "5": {
+      "relative_drift": 0.01309288440669401
+    },
+    "6": {
+      "relative_drift": 0.01309288440669401
+    },
+    "7": {
+      "relative_drift": 0.01309288440669401
+    },
+    "8": {
+      "relative_drift": 0.0
+    },
+    "9": {
+      "relative_drift": 0.0
+    },
+    "10": {
+      "relative_drift": 0.0
+    },
+    "11": {
+      "relative_drift": 0.0
+    },
+    "12": {
+      "relative_drift": 0.0
+    },
+    "13": {
+      "relative_drift": 0.0
+    },
+    "14": {
+      "relative_drift": 0.0
+    },
+    "15": {
+      "relative_drift": 0.0
+    },
+    "16": {
+      "relative_drift": 0.0
+    },
+    "17": {
+      "relative_drift": 0.0
+    },
+    "18": {
+      "relative_drift": 0.0
+    },
+    "19": {
+      "relative_drift": 0.0
+    },
+    "20": {
+      "relative_drift": 0.0
+    },
+    "21": {
+      "relative_drift": 0.0
+    },
+    "22": {
+      "relative_drift": 0.0
+    },
+    "23": {
+      "relative_drift": 0.0
+    },
+    "24": {
+      "relative_drift": 0.0
+    },
+    "25": {
+      "relative_drift": 0.0
+    },
+    "26": {
+      "relative_drift": 0.0
+    },
+    "27": {
+      "relative_drift": 0.0
+    }
+  }
+}

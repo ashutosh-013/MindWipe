@@ -1,0 +1,40 @@
+{
+  "builder_name": "json",
+  "citation": "",
+  "config_name": "mia_retain",
+  "dataset_name": "rwku",
+  "dataset_size": 6212061,
+  "description": "",
+  "download_size": 6702056,
+  "features": {
+    "text": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "ngram": {
+      "dtype": "int64",
+      "_type": "Value"
+    },
+    "subject": {
+      "dtype": "string",
+      "_type": "Value"
+    }
+  },
+  "homepage": "",
+  "license": "",
+  "size_in_bytes": 12914117,
+  "splits": {
+    "test": {
+      "name": "test",
+      "num_bytes": 6212061,
+      "num_examples": 7487,
+      "dataset_name": "rwku"
+    }
+  },
+  "version": {
+    "version_str": "0.0.0",
+    "major": 0,
+    "minor": 0,
+    "patch": 0
+  }
+}

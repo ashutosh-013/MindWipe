@@ -1,0 +1,54 @@
+{
+  "builder_name": "json",
+  "citation": "",
+  "config_name": "forget_level2",
+  "dataset_name": "rwku",
+  "dataset_size": 364315,
+  "description": "",
+  "download_checksums": {
+    "hf://datasets/jinzhuoran/RWKU@d72f493d481d1b0a9bdc6e869d32baeffad8904f/All/forget_level2.json": {
+      "num_bytes": 649745,
+      "checksum": null
+    }
+  },
+  "download_size": 649745,
+  "features": {
+    "query": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "level": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "subject": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "answer": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "type": {
+      "dtype": "string",
+      "_type": "Value"
+    }
+  },
+  "homepage": "",
+  "license": "",
+  "size_in_bytes": 1014060,
+  "splits": {
+    "test": {
+      "name": "test",
+      "num_bytes": 364315,
+      "num_examples": 2879,
+      "dataset_name": "rwku"
+    }
+  },
+  "version": {
+    "version_str": "0.0.0",
+    "major": 0,
+    "minor": 0,
+    "patch": 0
+  }
+}

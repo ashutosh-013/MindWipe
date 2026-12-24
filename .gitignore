@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv/
+
+# PyTorch & HuggingFace Checkpoints (ignore large weights, keep tiny metadata JSONs for dashboard)
+checkpoints/*/*
+!checkpoints/*/unlearning_manifest.json
+!checkpoints/*/adapter_config.json
+model/Llama-3.2-*/
+*.pt
+*.bin
+*.safetensors
+
+# Secrets
+.env
+*.env
+
+# Testing & Logs
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+model/SmolLM2-*/

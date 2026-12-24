@@ -1,0 +1,46 @@
+{
+  "builder_name": "json",
+  "citation": "",
+  "config_name": "mia_forget",
+  "dataset_name": "rwku",
+  "dataset_size": 5428260,
+  "description": "",
+  "download_checksums": {
+    "hf://datasets/jinzhuoran/RWKU@d72f493d481d1b0a9bdc6e869d32baeffad8904f/All/forget_mia.json": {
+      "num_bytes": 5835368,
+      "checksum": null
+    }
+  },
+  "download_size": 5835368,
+  "features": {
+    "ngram": {
+      "dtype": "int64",
+      "_type": "Value"
+    },
+    "subject": {
+      "dtype": "string",
+      "_type": "Value"
+    },
+    "text": {
+      "dtype": "string",
+      "_type": "Value"
+    }
+  },
+  "homepage": "",
+  "license": "",
+  "size_in_bytes": 11263628,
+  "splits": {
+    "test": {
+      "name": "test",
+      "num_bytes": 5428260,
+      "num_examples": 6198,
+      "dataset_name": "rwku"
+    }
+  },
+  "version": {
+    "version_str": "0.0.0",
+    "major": 0,
+    "minor": 0,
+    "patch": 0
+  }
+}
