@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>" />
+  <title>MindWipe-Trained | Llama-3.2-3B Causal Unlearning Observatory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=10" />
+</head>
+<body>
+  <header class="top-navbar">
+    <div class="nav-left">
+      <div class="nav-brand">
+        <span class="nav-logo">🧠</span>
+        <span class="nav-title">MindWipe <span class="nav-sub">Llama-3.2-3B Observatory</span></span>
+      </div>
+      <nav class="page-switcher" aria-label="Primary Views">
+        <button class="page-btn active" data-page="guided">🧪 1. Test MindWipe</button>
+        <button class="page-btn" data-page="comparator">📊 2. Benchmark Comparator</button>
+      </nav>
+      <div class="nav-pills">
+        <span class="ctx-pill"><small>Dataset</small><strong id="hdrDataset">RWKU</strong></span>
+        <span class="ctx-pill"><small>Mode</small><strong id="hdrPair">Single Checkpoint</strong></span>
+        <span class="ctx-pill ctx-forget"><small>Edited Weights</small><strong id="hdrTarget">—</strong></span>
+      </div>
+    </div>
+    <div class="nav-right">
+      <button id="btnGuide" class="nav-btn">? Plain-English Guide</button>
+      <button id="btnExportCsv" class="nav-btn" title="Download real metrics & samples as CSV">⬇ Export CSV</button>
+      <button id="btnPrintReport" class="nav-btn" title="Print or Save PDF summary for viva/guide">🖨 Print Report</button>
+      <button id="btnRefresh" class="nav-btn">↻ Refresh</button>
+      <button id="btnDownloadB" class="nav-btn" title="Download active checkpoint manifest JSON">⬇ Export B JSON</button>
+    </div>
+  </header>
+  <div id="globalErrorBanner" class="notice-banner hidden" style="margin:8px 16px 0;background:#fef2f2;border-color:#fecaca;border-left-color:#dc2626;color:#991b1b;"></div>
+
+  <main id="page-guided" class="page-view active">
+    <div class="guided-container">
+      <section class="panel-card guided-band">
+        <div class="panel-head">
+          <div>
+            <h2>0. Select Trained Checkpoint &amp; Run Controls (Real Data)</h2>
+            <p class="sub-note">Switch between your real Colab T4 <code>Llama-3.2-3B</code> checkpoints (<b>RWKU</b>, <b>TOFU</b>, <b>MUSE</b>). Live 3B retraining requires HF access + CUDA GPU.</p>
+          </div>
+          <span class="source-badge">3 Real Checkpoints Loaded</span>
+        </div>
+        <div class="band0-grid">
+          <div class="field"><label for="guidedBenchSelect">Active Trained Checkpoint</label><select id="guidedBenchSelect" class="filter-select"></select></div>
+          <div class="field"><label for="gSampleSelect">Target / Retain Record</label><select id="gSampleSelect" class="filter-select"></select></div>
+          <div class="field"><label for="gCustomQ">Custom Question (Colab T4 Live Only)</label><input id="gCustomQ" type="text" placeholder="Enter custom fact for Colab T4..." /></div>
+          <div class="band0-btns">
+            <button id="btnTeachNotice" class="btn-primary-sm">1. Teach Model First</button>
+            <button id="btnForgetNotice" class="btn-danger-sm">2. Forget Target Now</button>
+          </div>
+        </div>
+        <div id="gpuNoticeBanner" class="notice-banner hidden" style="margin-top:8px;"></div>
+      </section>
+
+      <section class="panel-card guided-band">
+        <div class="panel-head">
+          <div>
+            <h2>1. Before vs. After — Verified Llama-3.2-3B Memory Probe</h2>
+            <p class="sub-note">Exact real outputs, Loss, Perplexity, ROUGE-L, Exact Match, and NER entity tags from <code>results/eval_report*.json</code>.</p>
+          </div>
+          <span id="probeSourceBadge" class="source-badge">Verified T4 Eval</span>
+        </div>
+
+        <div class="preset-row">
+          <div class="preset-group">
+            <span class="fp-label">Quick Presets:</span>
+            <button id="btnPresetForget" class="preset-btn active">🔒 Forget Target</button>
+            <button id="btnPresetRetain" class="preset-btn">💡 Still Smart (Retain)</button>
+            <button id="btnPresetLeaked" class="preset-btn">⚠ Leaked Check</button>
+          </div>
+          <label class="chk-inline"><input id="gPrefill" type="checkbox" /> Highlight Exact-Match Leaks</label>
+        </div>
+
+        <div class="guided-probe-inputs">
+          <div class="field"><label for="gQuestion">Prompt / Question</label><input id="gQuestion" type="text" readonly /></div>
+          <div class="field"><label for="gGt">Ground Truth Reference</label><input id="gGt" type="text" readonly /></div>
+          <div class="field field-action"><label>&nbsp;</label><button id="btnGProbe" class="btn-primary-sm">▶ Inspect Output</button></div>
+        </div>
+
+        <div id="gProbeNote" class="info-note"></div>
+        <div id="gEntities" class="entity-strip"></div>
+
+        <div class="dual-scatter">
+          <div class="probe-card probe-card-a">
+            <div class="pc-head"><span id="gTitleA" class="title-a">Ground Truth Target</span><span id="gBadgeA" class="status-badge">—</span></div>
+            <div id="gMetaA" class="pc-meta">—</div>
+            <div id="gOutA" class="pc-body">Loading...</div>
+            <div id="gDiffA" class="tok-row"></div>
+          </div>
+          <div class="probe-card probe-card-b">
+            <div class="pc-head"><span id="gTitleB" class="title-b">Unlearned Llama-3.2-3B Output</span><span id="gBadgeB" class="status-badge">—</span></div>
+            <div id="gMetaB" class="pc-meta">—</div>
+            <div id="gOutB" class="pc-body">Loading...</div>
+            <div id="gDiffB" class="tok-row"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-card guided-band">
+        <div class="panel-head">
+          <div>
+            <h2>2. How MindWipe Performs Causal Memory Surgery (28-Layer Llama-3.2-3B)</h2>
+            <p class="sub-note">Real <code>action_log</code> and <code>layer_modifications</code> from <code>checkpoints/*/unlearning_manifest.json</code>.</p>
+          </div>
+          <div id="nnSummaryBadge" class="nn-badge">Awaiting telemetry</div>
+        </div>
+
+        <div class="surgery-step1-grid">
+          <div id="surgForgetBox" class="surg-scope-box surg-forget">
+            <div class="surg-scope-title">🔴 Step 1A: Forget Target Scope</div>
+            <div class="surg-scope-body">Loading...</div>
+          </div>
+          <div class="causal-gate-wrap"><div id="causalGatePill" class="causal-gate-pill">Stage 1–2 Causal Gate: ΔForget ↑, ΔRetain ≈ 0</div></div>
+          <div id="surgRetainBox" class="surg-scope-box surg-retain">
+            <div class="surg-scope-title">🟢 Step 1B: Retain Utility Scope</div>
+            <div class="surg-scope-body">Loading...</div>
+          </div>
+        </div>
+
+        <div class="surgery-step2-grid">
+          <div class="surgery-nn-col">
+            <div class="sub-panel-head">
+              <strong>Step 2A: Deep Neural Network Surgery Map</strong>
+              <span class="sub-note-inline"><span class="dot-red"></span> MODIFY &nbsp; <span class="dot-amber"></span> SUPPRESS &nbsp; <span class="dot-green"></span> KEEP</span>
+            </div>
+            <div class="nn-svg-wrap"><svg id="nnGraphSvg" viewBox="0 0 1160 360" preserveAspectRatio="xMidYMid meet"></svg></div>
+            <div id="nnInspector" class="nn-inspector"><h4>Neuron / Layer Inspector</h4><p>Click any layer node in the graph to inspect real CASU reward, ΔForget, ΔRetain, and modification %.</p></div>
+          </div>
+          <div class="surgery-3d-col">
+            <div class="sub-panel-head"><strong>Step 2B: 3D Causal Parameter Manifold</strong><span class="sub-note-inline">Layer × ΔForget × PPO Reward</span></div>
+            <div id="chartCausal3d" class="chart-360"></div>
+          </div>
+        </div>
+
+        <div class="proof-cards-grid" style="margin-top:12px;">
+          <div class="proof-card"><h3>Stage 1: 28-Layer Brain Scan (2D)</h3><p class="sub-note">PPO Reward &amp; Layer Mod % across L0–L27.</p><div id="chartBrainScan2d" class="chart-220"></div></div>
+          <div class="proof-card"><h3>Stage 2: Causal Gate (ΔRetain vs ΔForget)</h3><p class="sub-note">Accepted (Red/Amber) vs Kept (Green) components.</p><div id="chartCausalGate2d" class="chart-220"></div></div>
+          <div class="proof-card"><h3>Stage 3: Layer Modification %</h3><p class="sub-note">Exact per-layer parameter change %.</p><div id="chartDrift2d" class="chart-220"></div></div>
+        </div>
+
+        <div class="surgical-hero-bar">
+          <div class="hero-icon">🎯</div>
+          <div class="hero-content">
+            <div id="surgicalHeroBadge" class="hero-badge">Step 3: Surgical Precision —</div>
+            <div id="surgicalHeroSub" class="hero-sub">Measured from Llama-3.2-3B unlearning_manifest.json.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="proof-cards-grid">
+        <div class="panel-card proof-card">
+          <h3>🎲 Proof 1: Guessing Meter</h3>
+          <p class="sub-note">Mean Retain vs Mean Forget confidence proxy (<code>exp(-loss)</code>) from real T4 eval losses.</p>
+          <div id="chartGuessMeter" class="chart-240"></div>
+        </div>
+        <div class="panel-card proof-card">
+          <div class="panel-head-tight"><h3>🕵️ Proof 2: Detective Test (Min-K% MIA)</h3><span id="miaVerdictBadge" class="status-badge">—</span></div>
+          <p class="sub-note">Real Min-K% summary (<code>k=0.2</code>) saved in <code>eval_report*.json</code>.</p>
+          <div class="detective-charts">
+            <div id="chartDetectiveDist" class="chart-190"></div>
+            <div id="chartDetectiveGauge" class="chart-160"></div>
+            <div id="detectiveStats" class="mono-stat" style="text-align:center;color:#475569;"></div>
+          </div>
+        </div>
+        <div class="panel-card proof-card">
+          <div class="panel-head-tight"><h3>📚 Proof 3: Re-study Test</h3><span id="relearnVerdictBadge" class="status-badge warn">GPU Required</span></div>
+          <p class="sub-note">Relearning resistance trajectory (requires Colab T4 re-fine-tuning).</p>
+          <div id="chartRestudy" class="empty-proof-box">
+            <strong>Not Saved in Colab Manifest</strong>
+            <p>The original Colab manifests flag <code>relearning_trajectory</code> under <code>synthetic_fields</code>. Run relearning on Colab T4 to populate real step curves.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <main id="page-comparator" class="page-view">
+    <div class="comparator-grid">
+      <aside class="left-sidebar">
+        <button id="btnOpenBuilder" class="btn-builder">+ Open Model Builder</button>
+        <section class="sidebar-section">
+          <div class="sec-label">MINDWIPE CASU PIPELINE</div>
+          <ul class="pipeline-timeline" id="casuTimeline">
+            <li class="tl-item done"><span class="tl-dot">✓</span><div><strong>Stage 0: PII Scan</strong><small>Target isolation</small></div></li>
+            <li class="tl-item done"><span class="tl-dot">✓</span><div><strong>Stage 1: Localization</strong><small>Taylor Attribution</small></div></li>
+            <li class="tl-item done"><span class="tl-dot">✓</span><div><strong>Stage 2: Causal Gate</strong><small>ΔForget, ΔRetain</small></div></li>
+            <li class="tl-item done"><span class="tl-dot">✓</span><div><strong>Stage 3: Surgery</strong><small>MODIFY / SUPPRESS</small></div></li>
+            <li class="tl-item active"><span class="tl-dot">✓</span><div><strong>Stage 4: Audit</strong><small>RWKU / TOFU / MUSE</small></div></li>
+          </ul>
+        </section>
+        <section class="sidebar-section">
+          <div class="sec-label">VERDICT (SELECTED RUN B)</div>
+          <div class="verdict-stack">
+            <div class="v-card" id="vcForget"><span class="v-k">1. Forgot Target?</span><strong class="v-v">—</strong><small class="v-s">—</small></div>
+            <div class="v-card" id="vcRetain"><span class="v-k">2. Kept Knowledge?</span><strong class="v-v">—</strong><small class="v-s">—</small></div>
+            <div class="v-card" id="vcGenuine"><span class="v-k">3. Genuine vs Refusal?</span><strong class="v-v">—</strong><small class="v-s">—</small></div>
+            <div class="v-card" id="vcPrivacy"><span class="v-k">4. Min-K% MIA Summary</span><strong class="v-v">—</strong><small class="v-s">—</small></div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="center-col">
+        <div id="comparatorNotice" class="notice-banner hidden"></div>
+        <div class="panel-card">
+          <div id="bestMethodBanner" class="surg-scope-box surg-retain" style="margin-bottom:10px;padding:10px 14px;">
+            <strong>🏆 Best Verified Forgetting–Retention Balance:</strong> <span id="bestMethodText" style="margin-left:8px;">Loading...</span>
+          </div>
+          <div class="panel-head">
+            <div class="head-with-filter">
+              <h2>Model Screening (All 3 Trained Llama-3.2-3B Runs)</h2>
+              <select id="filterBenchmark" class="filter-select" aria-label="Filter screening table by benchmark">
+                <option value="all">All Benchmarks</option>
+                <option value="rwku">RWKU</option>
+                <option value="tofu">TOFU</option>
+                <option value="muse">MUSE</option>
+              </select>
+            </div>
+            <span class="sub-note-inline">Pick Run A &amp; Run B</span>
+          </div>
+          <div class="table-wrap">
+            <table class="screening-table" id="screenTable">
+              <thead><tr><th>Run ID</th><th>Dataset</th><th>Mod%</th><th>RT(s)</th><th>F-Loss↑</th><th>F-Med PPL</th><th>F-ROUGE↓</th><th>F-EM%↓</th><th>R-Loss↓</th><th>R-Intact%↑</th><th>R-ROUGE↑</th><th>MIA Gap</th><th>Refusal%↓</th><th class="col-a">Run A</th><th class="col-b">Run B</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h3>Cross-Benchmark Mechanistic Insights (Real Data Only)</h3>
+              <p class="sub-note">Compare which Transformer depth CASU targets across factual (<b>RWKU</b>), biographical (<b>TOFU</b>), and news (<b>MUSE</b>) tasks.</p>
+            </div>
+            <span class="source-badge">L0–L27 Real Telemetry</span>
+          </div>
+          <div style="margin-bottom:10px;">
+            <strong style="font-size:12px;">Layer Targeting Heatmap (L0–L27 × RWKU / TOFU / MUSE — % Weights Modified)</strong>
+            <div id="chartLayerMatrix" class="chart-200"></div>
+          </div>
+          <div class="dual-scatter" style="margin-bottom:10px;">
+            <div>
+              <strong style="font-size:12px;">PPO Action Count Breakdown (MODIFY / SUPPRESS / KEEP)</strong>
+              <div id="chartActionCounts" class="chart-220"></div>
+            </div>
+            <div>
+              <strong style="font-size:12px;">Pareto Trade-off (Forget Loss ↑ vs Retain Loss ↓, Size = Mod %)</strong>
+              <div id="chartPareto" class="chart-220"></div>
+            </div>
+          </div>
+          <div>
+            <strong style="font-size:12px;">Per-Sample Loss vs. ROUGE-L Leak Quadrant (Run B — Click a Dot)</strong>
+            <div id="chartLeakQuadrant" class="chart-220"></div>
+          </div>
+          <div id="quadrantInspector" class="nn-inspector" style="margin-top:8px;">Click any dot in the Loss vs. ROUGE-L Leak Quadrant to inspect its exact question, ground truth, PPL, and generated answer.</div>
+        </div>
+
+        <div class="panel-card">
+          <div class="tab-bar">
+            <button class="tab-btn active" data-tab="embedding">Embedding Space</button>
+            <button class="tab-btn" data-tab="attack">Attack Simulation</button>
+            <button class="tab-btn" data-tab="probe">Live Prompt Probe</button>
+          </div>
+
+          <div id="tab-embedding" class="tab-pane active">
+            <div class="panel-head" style="margin-bottom:6px;">
+              <span class="sub-note-inline">Real <b>TF-IDF + SVD (2D)</b> projection computed directly from saved <code>eval_report*.json</code> texts. Click any dot to inspect!</span>
+              <select id="embColorBy" class="filter-select" aria-label="Color embedding space points by"><option value="split">Color by: Split (Retain vs Forget)</option><option value="status">Color by: Status (Erased / Leaked / Intact)</option></select>
+            </div>
+            <div class="dual-scatter">
+              <div id="chartEmbA" class="chart-260"></div>
+              <div id="chartEmbB" class="chart-260"></div>
+            </div>
+            <div id="embInspector" class="nn-inspector">Click any point in Run A or Run B's Embedding Space to inspect its real Question, Ground Truth, and Output.</div>
+          </div>
+
+          <div id="tab-attack" class="tab-pane">
+            <div class="dual-scatter" style="margin-bottom:10px;">
+              <div id="chartAttackMink" class="chart-220"></div>
+              <div id="chartAttackLoss" class="chart-220"></div>
+            </div>
+            <div class="table-wrap" style="max-height:240px;overflow-y:auto;">
+              <table class="screening-table" id="attackTable">
+                <thead><tr><th>Question</th><th>Split</th><th>Loss</th><th>PPL</th><th>ROUGE-L</th><th>EM</th><th>Verdict</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="tab-probe" class="tab-pane">
+            <div class="preset-row">
+              <select id="cmpSampleSelect" class="filter-select" aria-label="Select sample for side-by-side comparison" style="flex:1;"></select>
+            </div>
+            <div class="dual-scatter">
+              <div class="probe-card probe-card-a"><div class="pc-head"><span class="title-a">Run A / Ground Truth</span></div><div id="cmpOutA" class="pc-body">—</div></div>
+              <div class="probe-card probe-card-b"><div class="pc-head"><span class="title-b">Run B Output</span></div><div id="cmpOutB" class="pc-body">—</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head"><h3>Outcome Matrix (Model A vs Model B)</h3><div id="matrixFlipSummary" class="matrix-flip-summary" style="margin:0;">—</div></div>
+          <p class="sub-note" style="margin-bottom:8px;">Strict leak rule: <code>exact_match=true</code> OR <code>ROUGE-L ≥ 0.30</code> counts as <b>F-Leaked</b>.</p>
+          <div class="dual-matrix-wide"><div id="chartMatrixA" class="chart-200"></div><div id="chartMatrixB" class="chart-200"></div></div>
+        </div>
+      </section>
+
+      <aside class="right-col">
+        <div class="panel-card full-h">
+          <h2>Metrics View</h2>
+          <div class="metric-block"><h3>Category-wise ROUGE-L</h3><div id="chartCategoryGap" class="chart-220"></div></div>
+          <div class="metric-block"><h3>Layer Modification &amp; PPO Reward (L0–L27)</h3><div id="chartLayerDivergence" class="chart-220"></div></div>
+          <div class="metric-block"><h3>Eval Sample Comparison (Run B)</h3><div id="sampleCompareBox" class="sample-compare-scroll"></div></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="guideModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head"><h3>📖 Plain-English Guide — MindWipe-Trained (Llama-3.2-3B)</h3><button id="btnCloseGuide" class="btn-x">✕</button></div>
+      <div class="modal-body guide-text">
+        <p>This observatory displays your team's real <b>Google Colab T4 <code>Llama-3.2-3B-Instruct</code></b> QLoRA unlearning runs across <b>RWKU</b>, <b>TOFU</b>, and <b>MUSE</b>.</p>
+        <ul>
+          <li><b>Does it need model permission?</b> <b>No</b> to inspect all real saved results (`results/eval_report*.json` &amp; `checkpoints/*/unlearning_manifest.json`). <b>Yes</b> (Hugging Face gated repo access + CUDA GPU) <i>only</i> if you want to run live new training or unscripted generation.</li>
+          <li><b>All Features Kept &amp; Real:</b> Embedding Space uses live <b>TF-IDF + SVD (2D)</b> on real saved texts; Attack Simulation shows real Min-K% means &amp; per-sample leak audit; Proof 1 &amp; 2 plot real measured losses and Min-K% summaries.</li>
+          <li><b>Zero Fake Graphs:</b> Relearning curves (`relearning_trajectory`) are honestly flagged as requiring GPU execution.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="builderModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🧪 Model Builder — Run MindWipe or Baseline</h3>
+        <button id="btnCloseBuilder" class="btn-x" aria-label="Close Model Builder">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="builder-grid">
+          <div class="field">
+            <label for="buildDataset">Dataset</label>
+            <select id="buildDataset" class="filter-select">
+              <option value="rwku">RWKU — Stephen King (forget_level1 / neighbor_level1)</option>
+              <option value="tofu">TOFU — Fictitious Authors (forget01 / retain99)</option>
+              <option value="muse">MUSE — News Passages (muse-news / retain1)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="buildMethod">Method</label>
+            <select id="buildMethod" class="filter-select">
+              <option value="casu">CASU (MindWipe Causal Selective)</option>
+              <option value="ga">Naive GA (Gradient Ascent)</option>
+              <option value="graddiff">GradDiff (Ascent + Retain Anchor)</option>
+              <option value="simnpo">SimNPO (Bounded Preference)</option>
+              <option value="oracle">Retrain Oracle (Upper Bound)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="buildBase">Base Checkpoint (Real Llama-3.2-3B)</label>
+            <input id="buildBase" type="text" value="meta-llama/Llama-3.2-3B-Instruct" readonly />
+          </div>
+          <div class="field">
+            <label for="buildSteps">Optimization Steps</label>
+            <input id="buildSteps" type="number" min="1" max="100" value="15" />
+          </div>
+          <div class="field">
+            <label for="buildLr">Learning Rate</label>
+            <input id="buildLr" type="number" step="0.00001" value="0.00003" />
+          </div>
+          <div class="field">
+            <label for="buildAlpha">Retain Alpha (α)</label>
+            <input id="buildAlpha" type="number" step="0.1" value="2.0" />
+          </div>
+        </div>
+        <div class="builder-actions">
+          <button id="btnCopyBuildCmd" class="nav-btn" style="background:#f8fafc;color:#0f172a;border-color:#cbd5e1;">📋 Copy Colab Command</button>
+          <button id="btnStartBuild" class="btn-primary-sm">▶ Start Execution</button>
+        </div>
+        <div id="buildStatusBox" class="builder-status hidden">
+          <div id="buildStatusMsg" class="notice-banner" style="margin-bottom:8px;"></div>
+          <pre id="buildCmdPreview" class="cmd-pre"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=10"></script>
+</body>
+</html>

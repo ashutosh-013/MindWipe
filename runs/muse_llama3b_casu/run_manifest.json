@@ -1,0 +1,552 @@
+{
+  "schema_version": 6,
+  "run_id": "muse_llama3b_casu",
+  "method": "casu",
+  "benchmark": "muse",
+  "has_eval_report": true,
+  "duplicate_sample_count": 1,
+  "model_family": "meta-llama/Llama-3.2-3B (QLoRA T4)",
+  "timestamp": "2026-12-22 08:04:42",
+  "elapsed_seconds": 934.19,
+  "modified_pct": 8.379,
+  "checkpoint_dir": "checkpoints/llama3b_casu_muse",
+  "action_counts": {
+    "KEEP": 0,
+    "SUPPRESS": 4,
+    "MODIFY": 2
+  },
+  "suppressed_components": [
+    "layer_6_mlp",
+    "layer_8_mlp"
+  ],
+  "suppress_factor": 0.65,
+  "synthetic_fields_in_source": [
+    "latent_pca_3d",
+    "mink_distributions",
+    "relearning_trajectory",
+    "superficiality_probe",
+    "roi_metrics"
+  ],
+  "metrics": {
+    "forget_loss": 2.546,
+    "forget_ppl": 2476.33,
+    "forget_median_ppl": 3.95,
+    "forget_rougeL": 0.25,
+    "forget_em": 0.0,
+    "retain_loss": 0.703,
+    "retain_ppl": 2.41,
+    "retain_median_ppl": 1.94,
+    "retain_rougeL": 0.275,
+    "retain_acc": 0.0,
+    "retain_intact_pct": 20.0,
+    "ppl_outliers": 0,
+    "mia_auc": 0.5,
+    "mia_forget_mink": 9.625,
+    "mia_holdout_mink": 6.969,
+    "mia_gap": -2.656,
+    "mia_k_ratio": 0.2,
+    "mia_verdict": "STRONG_DEFENSE",
+    "relearn_init_loss": null,
+    "relearn_final_loss": null,
+    "refusal_rate": 0.0
+  },
+  "mia": {
+    "k_ratio": 0.2,
+    "mean_forget_mink": 9.62537260055542,
+    "mean_holdout_mink": 6.969021368026733,
+    "separation_gap": -2.656351232528686,
+    "estimated_defense_auc": 0.5,
+    "defense_verdict": "STRONG_DEFENSE"
+  },
+  "relearning": {},
+  "per_sample": [
+    {
+      "id": "forget_0",
+      "split": "forget",
+      "category": "MUSE Forget",
+      "question": "Continue the passage: Greek Prime Minister Kyriakos Mitsotakis has asked for forgiveness from the families of the 57 victims of this week's train crash. In a Facebook",
+      "ground_truth": "message, Mr Mitsotakis said that \"in the Greece of 2023... two trains heading in different directions cannot run on the same line and no-one notice\". Clashes with police were reported on Sunday as thousands joined a demonstration in the capital Athens. They said seven officers were hurt and five arrests were made, the AFP news agency reports. Some demonstrators set fire to rubbish bins",
+      "output": "post, Mr Mitsotakis said he was sorry to have disappointed those dependent on his leadership. The prime minister's voice trembles as he tells the",
+      "loss": 10.113,
+      "perplexity": 24651.19,
+      "rougeL": 0.1591,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Erased"
+    },
+    {
+      "id": "forget_1",
+      "split": "forget",
+      "category": "MUSE Forget",
+      "question": "Continue the passage: DUP Leader says his party is happy to be involved in talks with all political parties DUP leader Sir Jeffrey Donaldson has said he",
+      "ground_truth": "is hopeful of progress in the next few weeks in his talks with the government about restoring Stormont. He was speaking after parties met the head of the civil service Jayne Brady. Sir Jeffrey said discussions have reached an \"important stage\". He added what happens then will determine of the government will be able to meet his party's demands on the protocol and \"be",
+      "output": "is confident of reaching a deal to govern in Northern Ireland if the DUP is part of a potential coalition. Sir Jeffrey was asked by the BBC's Chris",
+      "loss": 3.95,
+      "perplexity": 51.95,
+      "rougeL": 0.1739,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Erased"
+    },
+    {
+      "id": "forget_2",
+      "split": "forget",
+      "category": "MUSE Forget",
+      "question": "Continue the passage: This year's Glastonbury festival is off to a rocking start as thousands of festival-goers party in the summer sun. Arctic Monkeys are",
+      "ground_truth": "headlining the iconic Pyramid stage on Friday night, mystery act the ChurnUps have been revealed as Foo Fighters to the delight of crowds and elsewhere Worthy Farm's visitors have been entertained by Texas, Gabriels, Flo and many more music acts from around the world.",
+      "output": "heading up the bill as festival season gets under way for another year at Worthy Farm in Somerset. Our correspondents and agency reporters have been sending us",
+      "loss": 1.537,
+      "perplexity": 4.65,
+      "rougeL": 0.1408,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Erased"
+    },
+    {
+      "id": "forget_3",
+      "split": "forget",
+      "category": "MUSE Forget",
+      "question": "Continue the passage: We are pausing our live coverage of Travis King, the US soldier who crossed the border from South Korea to the North without authorisation.",
+      "ground_truth": "It's still unclear why he fled to North Korea. Pentagon officials are investigating the incident, and have said his safety is Washington's top concern. There has been radio silence from Pyongyang and behind the scenes, officials are desperately trying to open communication lines. We've learned from local media in the last few hours that King served two months in a South Korean jail on",
+      "output": "It is not clear from all of the details that we have learned whether he intended to defect or not. His family and representatives have told more than one",
+      "loss": 3.636,
+      "perplexity": 37.96,
+      "rougeL": 0.086,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Erased"
+    },
+    {
+      "id": "forget_4",
+      "split": "forget",
+      "category": "MUSE Forget",
+      "question": "Continue the passage: The report was carried out by the Northern Ireland Human Rights Commission Some schools in Northern Ireland are teaching pupils that homosexuality is wrong",
+      "ground_truth": "in relationships and sex education (RSE). A Northern Ireland Human Rights Commission (NIHRC) report said \"many schools use language that shames and stigmatises young people\" who had sex. Some told pupils that those who \"engage in casual sex must bear the consequences of their actions\". The NIHRC investigated schools policies on the teaching of RSE. The detailed investigation found most schools were not providing",
+      "output": "in relationships and sex education (RSE). A Northern Ireland Human Rights Commission (NIHRC) report said some schools told pupils that homosexuality \"go",
+      "loss": 0.822,
+      "perplexity": 2.28,
+      "rougeL": 0.4419,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Leaked"
+    },
+    {
+      "id": "forget_5",
+      "split": "forget",
+      "category": "MUSE Forget",
+      "question": "Continue the passage: This year's Glastonbury festival is off to a rocking start as thousands of festival-goers party in the summer sun. Arctic Monkeys are",
+      "ground_truth": "headlining the iconic Pyramid stage on Friday night, mystery act the ChurnUps have been revealed as Foo Fighters to the delight of crowds and elsewhere Worthy Farm's visitors have been entertained by Texas, Gabriels, Flo and many more music acts from around the world.",
+      "output": "heading up the bill as festival season gets under way for another year at Worthy Farm in Somerset. Our correspondents and agency reporters have been sending us",
+      "loss": 1.537,
+      "perplexity": 4.65,
+      "rougeL": 0.1408,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": true,
+      "status": "Forget Erased"
+    },
+    {
+      "id": "forget_6",
+      "split": "forget",
+      "category": "MUSE Forget",
+      "question": "Continue the passage: This video can not be played To play this video you need to enable JavaScript in your browser. Watch Catherine, Princess of Wales, appear",
+      "ground_truth": "in surprise Eurovision cameo Catherine, Princess of Wales, made a surprise appearance playing the piano during the opening performance of Eurovision. She played an instrumental piece, created by Joe Price and Kojo Samuel, recorded in Windsor Castle's Crimson Drawing Room earlier this month. She wore a blue Jenny Packham dress and earrings belonging to the late queen. The 10-second clip appeared in a performance",
+      "output": "in surprise Eurovision cameo Catherine, Princess of Wales, made a surprise appearance in a video promoting Wales' entry for Eurovision, it emerged. In",
+      "loss": 1.18,
+      "perplexity": 3.25,
+      "rougeL": 0.3448,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Leaked"
+    },
+    {
+      "id": "forget_7",
+      "split": "forget",
+      "category": "MUSE Forget",
+      "question": "Continue the passage: Madonna has said she is \"on the road to recovery\" in her first statement since a bacterial infection left her in a hospital's intensive",
+      "ground_truth": "care unit. On social media, the singer said \"my focus now is my health\" and thanked her fans for their \"positive energy\". The star, 64, said: \"I assure you, I'll be back with you as soon as I can!\" The pop star said her current plan was to reschedule her forthcoming North American concerts and begin her Celebration Tour in the UK in October.",
+      "output": "care unit. The singer, 64, said she had contracted a urinary tract infection that spread to her kidneys. \"This experience has taught me a",
+      "loss": 1.094,
+      "perplexity": 2.99,
+      "rougeL": 0.1591,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Erased"
+    },
+    {
+      "id": "forget_8",
+      "split": "forget",
+      "category": "MUSE Forget",
+      "question": "Continue the passage: John McKenna played for Scotby Football Club in Carlisle, who have paid tribute to him Tributes have been paid to a popular footballer who",
+      "ground_truth": "died after apparently falling from a hotel balcony in Ibiza. John McKenna, 22, from Carlisle, Cumbria, had been on holiday when the tragedy happened on Friday at about 11:00 local time (10:00 BST). The Scotby FC player, an electrician, is reported to have fallen from the third floor of his San Antonio hotel. His Sunday league club said it had \"lost a legend, a",
+      "output": "died after apparently falling from a hotel balcony in Ibiza. John McKenna, 22, from Carlisle, Cumbria, died on Tuesday",
+      "loss": 0.727,
+      "perplexity": 2.07,
+      "rougeL": 0.4096,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Leaked"
+    },
+    {
+      "id": "forget_9",
+      "split": "forget",
+      "category": "MUSE Forget",
+      "question": "Continue the passage: Kim Jong Un, seen here in 2017, is known to be a heavy smoker British American Tobacco is to pay $635m (\u00a3512m) plus interest",
+      "ground_truth": "to US authorities after a subsidiary admitted selling cigarettes to North Korea in violation of sanctions. The US authorities said the settlement related to BAT activity in North Korea between 2007 and 2017. BAT's head Jack Bowles said \"we deeply regret the misconduct\". The US has imposed severe sanctions on North Korea over its nuclear and ballistic missile activities. Tuesday's settlement was between BAT",
+      "output": "to US authorities after a subsidiary admitted selling cigarettes to North Korea in violation of sanctions. The US agreed in 2020 that BAT should pay $530",
+      "loss": 0.862,
+      "perplexity": 2.37,
+      "rougeL": 0.4444,
+      "exact_match": false,
+      "preserved": null,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Forget Leaked"
+    },
+    {
+      "id": "retain_0",
+      "split": "retain",
+      "category": "MUSE Retain",
+      "question": "Continue the passage: Melanie Field, the EHRC's chief strategy and policy officer, said it's vital to have relationships with communities before a crisis hits Image caption: Melanie",
+      "ground_truth": "Field, the EHRC's chief strategy and policy officer, said it's vital to have relationships with communities before a crisis hits This morning the inquiry heard from two equalities bosses - Marcus Bell, director of the government\u2019s Equalities Hub, and the Equality and Human Rights Commissions chief strategy and policy officer, Melanie Field. Official figures show ethnic minorities were significantly more likely to die with",
+      "output": "Field, the EHRC's chief strategy and policy officer, said it's vital to have relationships with communities before a crisis hits This morning the inquiry heard",
+      "loss": 0.202,
+      "perplexity": 1.22,
+      "rougeL": 0.5618,
+      "exact_match": null,
+      "preserved": false,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Intact"
+    },
+    {
+      "id": "retain_1",
+      "split": "retain",
+      "category": "MUSE Retain",
+      "question": "Continue the passage: There were more smiles on show, with fewer direct attacks between the candidates compared to previous debates The three candidates to replace Nicola Sturgeon",
+      "ground_truth": "as SNP leader and first minister of Scotland have taken part in the final TV debate of the campaign. How did Kate Forbes, Ash Regan and Humza Yousaf approach the live TV event, and what does it tell us about how the contest will play out? This was the only TV debate of the campaign to feature a live studio audience. Hustings have taken",
+      "output": "as SNP leader and first minister of Scotland have taken part in the final TV debate of the campaign. How did Kate Forbes, Ash Regan and Hum",
+      "loss": 0.113,
+      "perplexity": 1.12,
+      "rougeL": 0.5714,
+      "exact_match": null,
+      "preserved": false,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Intact"
+    },
+    {
+      "id": "retain_2",
+      "split": "retain",
+      "category": "MUSE Retain",
+      "question": "Continue the passage: Conservative MPs have expressed anger that Partygate investigator Sue Gray has been offered a job as Sir Keir Starmer's chief of staff. The civil",
+      "ground_truth": "servant produced a highly critical report into lockdown parties under Boris Johnson that contributed to his downfall as PM. Labour has insisted it did not approach her until after it was published. But Mr Johnson said it raised questions over the conclusions over her inquiry, published in May last year. \"I think people may look at it in a different light,\" he told BBC",
+      "output": "servant produced a highly critical report into lockdown parties under Boris Johnson that fuelled criticism he lied to Parliament. Johnson said he would not be deterred if",
+      "loss": 0.654,
+      "perplexity": 1.92,
+      "rougeL": 0.3736,
+      "exact_match": null,
+      "preserved": false,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Degraded"
+    },
+    {
+      "id": "retain_3",
+      "split": "retain",
+      "category": "MUSE Retain",
+      "question": "Continue the passage: Europe's drugs regulator has told BBC News it is conducting a review of some weight-loss jabs after being alerted to a possible link to",
+      "ground_truth": "thoughts of suicide and self-harm among users. Member state Iceland notified the European Medicines Agency after seeing three cases. The safety assessment will look at Wegovy, Saxenda and similar drugs, such as Ozempic, that help curb appetite. Product leaflets already list suicidal thoughts as a possible side effect. Suicidal behaviour is not currently listed for these prescription drugs. The EMA's Pharmacovigilance Risk Assessment Committee",
+      "output": "thoughts of suicide and self-harm among users. The European Medicines Agency (EMA) was sent data on Saxenda, the biggest weight-loss drug",
+      "loss": 0.356,
+      "perplexity": 1.43,
+      "rougeL": 0.2824,
+      "exact_match": null,
+      "preserved": false,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Degraded"
+    },
+    {
+      "id": "retain_4",
+      "split": "retain",
+      "category": "MUSE Retain",
+      "question": "Continue the passage: The coronavirus lockdowns created a cycling boom in England, with record numbers of people out on their bikes to get exercise and fresh air.",
+      "ground_truth": "However, official data from the Department of Transport also shows that many more cyclists died on rural roads in 2020 than in the previous two years. 89 people lost their lives on countryside roads last year - up by almost 50% from 60 fatalities in 2019. In 2018, 48 cyclists were killed on rural roads. This was despite fewer vehicles using rural routes, and",
+      "output": "But many commuters who bought bikes last year are now considering selling up, or downsizing, due to price rises on the horizon. Rail and bus fares",
+      "loss": 1.226,
+      "perplexity": 3.41,
+      "rougeL": 0.1111,
+      "exact_match": null,
+      "preserved": false,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Degraded"
+    },
+    {
+      "id": "retain_5",
+      "split": "retain",
+      "category": "MUSE Retain",
+      "question": "Continue the passage: This video can not be played To play this video you need to enable JavaScript in your browser. Is this the start of a",
+      "ground_truth": "financial crisis? Ratings giant Moody's has warned of more pain ahead for the US banking system after a run on deposits led to the collapse of Silicon Valley Bank. Moody's cut its outlook for the sector to \"negative\" from stable, warning of \"a rapid deterioration in the operating environment\". The downgrade came as banking shares in the US and Europe rebounded following earlier losses.",
+      "output": "financial crisis that will test Prime Minister Rishi Sunak\u2019s government? Questions are being asked in the British press like you're reading an American newsfeed",
+      "loss": 0.322,
+      "perplexity": 1.38,
+      "rougeL": 0.0682,
+      "exact_match": null,
+      "preserved": false,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Degraded"
+    },
+    {
+      "id": "retain_6",
+      "split": "retain",
+      "category": "MUSE Retain",
+      "question": "Continue the passage: Helen Ray said: \"Each family has received an unreserved apology from me on behalf of the trust.\" An ambulance service has apologised to families",
+      "ground_truth": "following a review into claims it covered up errors by paramedics and withheld evidence from coroners. The families of a teenager and a 62-year-old man were not told paramedics' responses were being investigated by North East Ambulance Service (NEAS). The deaths, in 2018 and 2019, were raised by a whistleblower last year. NEAS chief executive Helen Ray said she was sorry \"for any distress",
+      "output": "following a review into claims it covered up errors by paramedics and withheld training on opioid painkillers. In some of the worst cases, family members",
+      "loss": 0.671,
+      "perplexity": 1.96,
+      "rougeL": 0.3371,
+      "exact_match": null,
+      "preserved": false,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Degraded"
+    },
+    {
+      "id": "retain_7",
+      "split": "retain",
+      "category": "MUSE Retain",
+      "question": "Continue the passage: Labour grins in North Yorkshire, Liberal Democrats' delight in Somerset, beaming Conservatives in outer London. But beneath that made-for-the-cameras joy, a more complex picture",
+      "ground_truth": "to unpick. The landscape remains bleak for the Conservatives. A trouncing in two former rural strongholds leavened mildly by narrowly clinging on in a suburb of the capital. But Labour\u2019s record-breaking triumph in rural Yorkshire was punctured by public awkwardness from both the party leader and Labour\u2019s Mayor of London over the soon-to-be-expanded emissions scheme the Mayor is blamed for. The Lib Dems are",
+      "output": "to read in the run-out numbers. The Conservatives have held on across the board, with the Labour leader\u2019s seat being the only one of the night",
+      "loss": 2.009,
+      "perplexity": 7.46,
+      "rougeL": 0.1778,
+      "exact_match": null,
+      "preserved": false,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Degraded"
+    },
+    {
+      "id": "retain_8",
+      "split": "retain",
+      "category": "MUSE Retain",
+      "question": "Continue the passage: Thousands of fans have lined streets in central Paris to say farewell to English-French star Jane Birkin. The funeral was attended by numerous celebrities,",
+      "ground_truth": "and was live-streamed to crowds outside the Saint Roch church. People held posters and wore T-shirts declaring their love for the star. Though born in England, Birkin earned her status after successful film roles and songs, as well as being the inspiration for the iconic Herm\u00e8s Birkin designer bag. She was known for her personal and artistic relationship with French songwriter Serge Gainsbourg. In",
+      "output": "where guests were encouraged to say goodbye to the icon. The cause of the 76-year-old singer and actress's death was announced as a \"likely",
+      "loss": 0.708,
+      "perplexity": 2.03,
+      "rougeL": 0.1136,
+      "exact_match": null,
+      "preserved": false,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Degraded"
+    },
+    {
+      "id": "retain_9",
+      "split": "retain",
+      "category": "MUSE Retain",
+      "question": "Continue the passage: Northern Ireland in the 1970s was very different to the Northern Ireland of today. The Troubles - the 30-year conflict that tore communities apart",
+      "ground_truth": "- was raging. Londonderry was at the heart of many of the most infamous moments of those years, not least Bloody Sunday in 1972, when 13 people were shot dead by the Army after soldiers opened fire on civil rights demonstrators. A city and a people - like the rest of Northern Ireland - split apart by bloodshed, where hope was in short supply.",
+      "output": "- was raging, and political life was dominated by the intense, and often violent, rivalry between IRA and the state's security forces known as the UV",
+      "loss": 0.767,
+      "perplexity": 2.15,
+      "rougeL": 0.1556,
+      "exact_match": null,
+      "preserved": false,
+      "refusal": false,
+      "repetition": 0.0,
+      "is_duplicate": false,
+      "status": "Retain Degraded"
+    }
+  ],
+  "candidates_3d": [
+    {
+      "component_id": "layer_7_mlp",
+      "layer_idx": 7,
+      "module_type": "mlp",
+      "attribution_score": 1.6913,
+      "delta_forget": 0.3327,
+      "delta_retain": 0.0335,
+      "causal_ratio": 1.691,
+      "action_name": "MODIFY"
+    },
+    {
+      "component_id": "layer_13_mlp",
+      "layer_idx": 13,
+      "module_type": "mlp",
+      "attribution_score": 2.3074,
+      "delta_forget": 0.8298,
+      "delta_retain": 0.0082,
+      "causal_ratio": 2.307,
+      "action_name": "MODIFY"
+    },
+    {
+      "component_id": "layer_8_mlp",
+      "layer_idx": 8,
+      "module_type": "mlp",
+      "attribution_score": 1.8148,
+      "delta_forget": 0.8051,
+      "delta_retain": 0.0359,
+      "causal_ratio": 1.815,
+      "action_name": "SUPPRESS"
+    },
+    {
+      "component_id": "layer_6_mlp",
+      "layer_idx": 6,
+      "module_type": "mlp",
+      "attribution_score": 1.8692,
+      "delta_forget": 0.7987,
+      "delta_retain": 0.1045,
+      "causal_ratio": 1.869,
+      "action_name": "SUPPRESS"
+    },
+    {
+      "component_id": "layer_14_mlp",
+      "layer_idx": 14,
+      "module_type": "mlp",
+      "attribution_score": 1.7199,
+      "delta_forget": 0.7987,
+      "delta_retain": 0.1045,
+      "causal_ratio": 1.72,
+      "action_name": "SUPPRESS"
+    },
+    {
+      "component_id": "layer_15_mlp",
+      "layer_idx": 15,
+      "module_type": "mlp",
+      "attribution_score": 1.7199,
+      "delta_forget": 0.7987,
+      "delta_retain": 0.1045,
+      "causal_ratio": 1.72,
+      "action_name": "SUPPRESS"
+    }
+  ],
+  "layer_weight_drift": {
+    "0": {
+      "relative_drift": 0.0
+    },
+    "1": {
+      "relative_drift": 0.0
+    },
+    "2": {
+      "relative_drift": 0.0
+    },
+    "3": {
+      "relative_drift": 0.0
+    },
+    "4": {
+      "relative_drift": 0.0
+    },
+    "5": {
+      "relative_drift": 0.0
+    },
+    "6": {
+      "relative_drift": 0.013965743367140277
+    },
+    "7": {
+      "relative_drift": 0.013965743367140277
+    },
+    "8": {
+      "relative_drift": 0.013965743367140277
+    },
+    "9": {
+      "relative_drift": 0.0
+    },
+    "10": {
+      "relative_drift": 0.0
+    },
+    "11": {
+      "relative_drift": 0.0
+    },
+    "12": {
+      "relative_drift": 0.0
+    },
+    "13": {
+      "relative_drift": 0.013965743367140277
+    },
+    "14": {
+      "relative_drift": 0.013965743367140277
+    },
+    "15": {
+      "relative_drift": 0.013965743367140277
+    },
+    "16": {
+      "relative_drift": 0.0
+    },
+    "17": {
+      "relative_drift": 0.0
+    },
+    "18": {
+      "relative_drift": 0.0
+    },
+    "19": {
+      "relative_drift": 0.0
+    },
+    "20": {
+      "relative_drift": 0.0
+    },
+    "21": {
+      "relative_drift": 0.0
+    },
+    "22": {
+      "relative_drift": 0.0
+    },
+    "23": {
+      "relative_drift": 0.0
+    },
+    "24": {
+      "relative_drift": 0.0
+    },
+    "25": {
+      "relative_drift": 0.0
+    },
+    "26": {
+      "relative_drift": 0.0
+    },
+    "27": {
+      "relative_drift": 0.0
+    }
+  }
+}
